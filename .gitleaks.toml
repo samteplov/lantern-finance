@@ -1,0 +1,51 @@
+# Secret scanning for commits (gitleaks). CI runs it on every push and pull
+# request (.github/workflows/secret-scan.yml); run it locally with
+#   docker run --rm -v "$PWD":/repo zricethezav/gitleaks:latest git /repo --redact
+# It keeps gitleaks's built-in rules and adds two for Lantern's own secrets.
+
+[extend]
+useDefault = true
+
+# A SimpleFIN access URL carries the bank-sync username and password
+# (https://<user>:<password>@bridge.simplefin.org/simplefin). Tests use short
+# made-up ones such as u:p or test-user:test-password, which don't match.
+[[rules]]
+id = "simplefin-access-url"
+description = "SimpleFIN access URL with credentials"
+regex = '''(?i)https?://[^\s:/@"'<>]{3,}:[^\s:/@"'<>]{16,}@[a-z0-9.-]*simplefin\.org(?::\d+)?/simplefin'''
+keywords = ["simplefin"]
+
+# One of the app's secret settings given a real-looking value, .env style
+# (NAME=value, upper case; a value may contain $$, as .env needs). Lowercase
+# code doesn't match; uppercase code assigning a call without spaces around
+# the = can, so put spaces around it.
+# Other spellings (YAML, JSON, KEY = "...") fall to gitleaks's built-in
+# generic-api-key rule.
+[[rules]]
+id = "lantern-env-secret"
+description = "SECRET_KEY, ENCRYPTION_KEY or AUTH_PASSWORD set to a real-looking value"
+regex = '''\b(?:SECRET_KEY|ENCRYPTION_KEY|AUTH_PASSWORD)=["']?([^\s"'#`]{12,})'''
+secretGroup = 1
+keywords = ["secret_key", "encryption_key", "auth_password"]
+
+  # The placeholders the docs and .env.example use (app/config.py refuses
+  # them), the docs' hash example, a made-up password in the tests, shell
+  # substitutions ($(...), ${...}), Azure's secretref:..., Python f-string
+  # fields ({...}), and a CONSTANT_NAME as the value (a Python keyword
+  # argument); the underscore is required, so an all-caps password is caught.
+  [[rules.allowlists]]
+  regexTarget = "match"
+  regexes = [
+    '''replace-with-''',
+    '''change-?this''',
+    '''changeme''',
+    '''your[-_]''',
+    '''not-a-real''',
+    '''example''',
+    '''pbkdf2_sha256''',
+    '''a-brand-new-password''',
+    '''=["']?\$[({]''',
+    '''=secretref:''',
+    '''=\{''',
+    '''=[A-Z][A-Z0-9]*_[A-Z0-9_]*(?:[),;\\]|$)''',
+  ]

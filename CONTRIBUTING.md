@@ -72,6 +72,14 @@ A change that can't be backward compatible (data rewrite, a required new
 setting, a removed route) needs agreement in an issue first, and its upgrade
 steps go in the changelog.
 
+## Dependency updates and secrets
+
+Dependabot opens dependency PRs every Monday and on security advisories; how
+to land them, and which upgrades are held back on purpose, is in
+[docs/development.md](docs/development.md#dependabot). Every push is scanned
+for secrets ([secret scanning](docs/development.md#secret-scanning)): never
+commit a real key, password or SimpleFIN URL, even in a test.
+
 ## Code conventions
 
 - **Routers are thin.** Logic goes in `app/services/`; totals go through
