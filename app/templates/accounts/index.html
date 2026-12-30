@@ -1,0 +1,99 @@
+{% extends "base.html" %}
+
+{% block title %}Accounts - {{ app_name }}{% endblock %}
+
+{% block content %}
+<div class="space-y-6">
+    <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+        <div>
+            <h1 class="text-2xl font-bold">Accounts</h1>
+            <p class="text-base-content/70">Manage your connected accounts</p>
+        </div>
+        <a href="/accounts/new/manual" class="btn btn-primary btn-sm">
+            <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4" />
+            </svg>
+            Add Manual Account
+        </a>
+    </div>
+
+    <div class="card bg-base-100 shadow">
+        <div class="card-body">
+            <div class="overflow-x-auto xl:overflow-visible">
+                <table class="table">
+                    <thead>
+                        <tr>
+                            <th>Account</th>
+                            {# UI-15: phones show account, balance and the menu; the rest from md/lg up. #}
+                            <th class="hidden md:table-cell">Type</th>
+                            <th class="hidden md:table-cell">Asset/Liability</th>
+                            <th class="text-right">Balance</th>
+                            <th class="hidden lg:table-cell">Last Updated</th>
+                            <th class="hidden lg:table-cell">Status</th>
+                            <th class="hidden lg:table-cell">Sync</th>
+                            <th class="hidden lg:table-cell">Show Txns</th>
+                            <th><span class="sr-only">Actions</span></th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {# UI-44: active accounts by type, each with a subtotal row. #}
+                        {% for group in groups %}
+                        <tr class="bg-base-200/60">
+                            <th colspan="9" scope="rowgroup">
+                                <div class="flex flex-wrap items-center justify-between gap-2">
+                                    <span>{{ group.label }} <span class="font-normal text-base-content/60">· {{ group.accounts|length }} account{{ "s" if group.accounts|length != 1 }}</span>
+                                    {% if group.sync_errors %}<span class="badge badge-error badge-sm ml-1">{{ group.sync_errors }} sync error{{ "s" if group.sync_errors != 1 }}</span>{% endif %}</span>
+                                    <span class="font-semibold" title="Sum of the balances listed{% if group.unknown %}; {{ group.unknown }} without a balance{% endif %}">{{ group.subtotal|money }}</span>
+                                </div>
+                            </th>
+                        </tr>
+                        {% for account in group.accounts %}
+                        {% set menu_down = loop.index <= 3 %}
+                        {% include "accounts/partials/row.html" %}
+                        {% endfor %}
+                        {% else %}
+                        <tr>
+                            <td colspan="9" class="text-center text-base-content/70">
+                                {% if inactive_accounts %}No active accounts.{% else %}No accounts. <a href="/settings/simplefin/setup" class="link link-primary">Connect SimpleFIN</a> to sync your accounts.{% endif %}
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    {% if inactive_accounts %}
+    {# UI-44: inactive accounts, collapsed. #}
+    <details class="card bg-base-100 shadow">
+        <summary class="card-body py-4 cursor-pointer font-semibold">Inactive accounts ({{ inactive_accounts|length }})</summary>
+        <div class="px-6 pb-6 overflow-x-auto">
+            <table class="table">
+                <tbody>
+                    {% for account in inactive_accounts %}
+                    {% set menu_down = true %}
+                    {% include "accounts/partials/row.html" %}
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </details>
+    {% endif %}
+</div>
+
+<!-- Edit Modal -->
+<dialog id="edit-modal" class="modal">
+    <div class="modal-box" id="edit-modal-content" data-modal-content="edit-modal">
+        Loading...
+    </div>
+    <form method="dialog" class="modal-backdrop">
+        <button>close</button>
+    </form>
+</dialog>
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ static_url('js/account-form.js') }}"></script>
+<script src="{{ static_url('js/dropdown-flip.js') }}"></script>
+{% endblock %}

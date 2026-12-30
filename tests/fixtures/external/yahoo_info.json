@@ -1,0 +1,12 @@
+{
+  "symbol": "VTI",
+  "quoteType": "ETF",
+  "shortName": "Vanguard Total Stock Market ETF",
+  "longName": "Vanguard Total Stock Market Index Fund ETF Shares",
+  "currency": "USD",
+  "regularMarketPrice": 312.47,
+  "previousClose": 310.92,
+  "regularMarketPreviousClose": 310.92,
+  "navPrice": 312.4,
+  "exchange": "PCX"
+}

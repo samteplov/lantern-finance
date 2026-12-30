@@ -1,0 +1,46 @@
+{% extends "base.html" %}
+
+{% block title %}Merge {{ source.name }} - {{ app_name }}{% endblock %}
+
+{% block content %}
+{# UI-13: what a merge would do, before doing it. #}
+<div class="space-y-6 max-w-3xl">
+    <div class="flex items-center gap-4">
+        <a href="/accounts/{{ source.id }}" class="btn btn-ghost btn-sm">&larr; Back</a>
+        <div>
+            <h1 class="text-2xl font-bold">Merge {{ source.name }}</h1>
+            <p class="text-base-content/70">into {{ target.name }} ({{ target.institution or 'Manual' }} &middot; {{ target.display_type }})</p>
+        </div>
+    </div>
+
+    {% if error %}
+    <div class="alert alert-error" role="alert"><span>{{ error }} Nothing has been changed.</span></div>
+    {% else %}
+    <div class="card bg-base-100 shadow">
+        <div class="card-body">
+            <h2 class="card-title">What moves to {{ target.name }}</h2>
+            <ul class="list-disc pl-5 space-y-1">
+                <li>{{ impact.transactions }} transaction{{ "s" if impact.transactions != 1 }}, with your edits to them</li>
+                <li>{{ impact.snapshots_moved }} daily balance{{ "s" if impact.snapshots_moved != 1 }}{% if impact.snapshots_dropped %}; {{ impact.snapshots_dropped }} on days {{ target.name }} already has a balance for are dropped, and its own are kept{% endif %}</li>
+                {% if impact.holdings %}<li>{{ impact.holdings }} holding{{ "s" if impact.holdings != 1 }}</li>{% endif %}
+                {% if impact.properties %}<li>The loan link on {{ impact.properties }} propert{{ "ies" if impact.properties != 1 else "y" }}</li>{% endif %}
+                {% if impact.forecast_events %}<li>{{ impact.forecast_events }} forecast event{{ "s" if impact.forecast_events != 1 }}</li>{% endif %}
+                {% if impact.settings_copied %}<li>Settings {{ target.name }} doesn't have yet: {{ impact.settings_copied|join(", ") }}</li>{% endif %}
+            </ul>
+            <h2 class="card-title mt-4">What happens to {{ source.name }}</h2>
+            <ul class="list-disc pl-5 space-y-1">
+                <li>It is deactivated, hidden from transactions, and renamed &ldquo;{{ source.name }} (Merged)&rdquo;. It is not deleted.</li>
+                {% if impact.feed == "handed" %}<li>Its SimpleFIN feed moves to {{ target.name }}, which syncs from then on.</li>
+                {% elif impact.feed == "detached" %}<li>It is switched to manual, so sync doesn't bring it back.</li>{% endif %}
+            </ul>
+            <p class="text-sm text-base-content/70 mt-2">There is no undo button. A backup taken before the merge is the way back.</p>
+            <form method="post" action="/accounts/{{ source.id }}/merge" class="mt-4 flex gap-2 justify-end">
+                <input type="hidden" name="target_account_id" value="{{ target.id }}" />
+                <a href="/accounts/{{ source.id }}" class="btn btn-ghost">Cancel</a>
+                <button type="submit" class="btn btn-warning">Merge into {{ target.name }}</button>
+            </form>
+        </div>
+    </div>
+    {% endif %}
+</div>
+{% endblock %}

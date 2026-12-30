@@ -1,0 +1,274 @@
+{% extends "base.html" %}
+
+{% block chart_scripts %}{% include "partials/chart_scripts.html" %}{% endblock %}
+
+{% block title %}Plan - {{ app_name }}{% endblock %}
+
+{% block content %}
+<div class="space-y-6">
+    <div class="flex flex-col gap-3 lg:flex-row lg:items-end lg:justify-between">
+        <div>
+            <h1 class="text-2xl font-bold">Plan</h1>
+            <p class="text-base-content/70">Project your net worth using your current balances, property equity, and forward-looking contribution assumptions.</p>
+        </div>
+    </div>
+
+    {% if error %}
+    <div class="alert alert-error">
+        <span>{{ error }}</span>
+    </div>
+    {% endif %}
+
+    <div class="grid gap-6 xl:grid-cols-[1.1fr_1.6fr]">
+        <div class="card bg-base-100 shadow">
+            <div class="card-body">
+                <h2 class="card-title">Assumptions</h2>
+                <form method="post" action="/plan" class="space-y-5">
+                    <div class="form-control">
+                        <label class="label"><span class="label-text">Plan Name</span></label>
+                        <input aria-label="Plan Name" type="text" name="name" value="{{ settings.name }}" class="input input-bordered" />
+                    </div>
+
+                    <div class="form-control">
+                        <label class="label"><span class="label-text">Projection Length (years)</span></label>
+                        <input aria-label="Projection Length (years)" type="number" name="projection_years" value="{{ settings.projection_years }}" min="1" max="50" class="input input-bordered" />
+                    </div>
+
+                    <div class="divider text-xs">Annual Return Rates</div>
+
+                    <div class="grid grid-cols-1 gap-4 md:grid-cols-2">
+                        <div class="form-control">
+                            <label class="label"><span class="label-text">Cash / HYSA %</span></label>
+                            <input aria-label="Cash / HYSA return %" type="number" step="0.01" name="cash_return_rate" value="{{ settings.cash_return_rate }}" class="input input-bordered" />
+                        </div>
+                        <div class="form-control">
+                            <label class="label"><span class="label-text">Taxable Investments %</span></label>
+                            <input aria-label="Taxable Investments %" type="number" step="0.01" name="taxable_return_rate" value="{{ settings.taxable_return_rate }}" class="input input-bordered" />
+                        </div>
+                        <div class="form-control">
+                            <label class="label"><span class="label-text">Retirement %</span></label>
+                            <input aria-label="Retirement %" type="number" step="0.01" name="retirement_return_rate" value="{{ settings.retirement_return_rate }}" class="input input-bordered" />
+                        </div>
+                        <div class="form-control">
+                            <label class="label"><span class="label-text">Property Value Growth %</span></label>
+                            <input aria-label="Property Value Growth %" type="number" step="0.01" name="real_estate_return_rate" value="{{ settings.real_estate_return_rate }}" class="input input-bordered" />
+                        </div>
+                        <div class="form-control">
+                            <label class="label"><span class="label-text">Mortgage Interest %</span></label>
+                            <input aria-label="Mortgage Interest %" type="number" step="0.01" name="mortgage_interest_rate" value="{{ settings.mortgage_interest_rate }}" class="input input-bordered" />
+                        </div>
+                        <div class="form-control">
+                            <label class="label"><span class="label-text">Other Debt Interest %</span></label>
+                            <input aria-label="Other Debt Interest %" type="number" step="0.01" name="liability_interest_rate" value="{{ settings.liability_interest_rate }}" class="input input-bordered" />
+                        </div>
+                    </div>
+
+                    <div class="divider text-xs">Monthly Contributions / Payments</div>
+
+                    <div class="grid grid-cols-1 gap-4 md:grid-cols-2">
+                        <div class="form-control">
+                            <label class="label"><span class="label-text">Cash / HYSA</span></label>
+                            <input aria-label="Monthly Cash / HYSA contribution" type="number" step="0.01" min="0" name="monthly_cash_contribution" value="{{ settings.monthly_cash_contribution }}" class="input input-bordered" />
+                        </div>
+                        <div class="form-control">
+                            <label class="label"><span class="label-text">Taxable Investments</span></label>
+                            <input aria-label="Monthly taxable investment contribution" type="number" step="0.01" min="0" name="monthly_taxable_contribution" value="{{ settings.monthly_taxable_contribution }}" class="input input-bordered" />
+                        </div>
+                        <div class="form-control">
+                            <label class="label"><span class="label-text">Retirement Contributions</span></label>
+                            <input aria-label="Monthly retirement contribution" type="number" step="0.01" min="0" name="monthly_retirement_contribution" value="{{ settings.monthly_retirement_contribution }}" class="input input-bordered" />
+                        </div>
+                        <div class="form-control">
+                            <label class="label"><span class="label-text">Employer Match</span></label>
+                            <input aria-label="Employer Match" type="number" step="0.01" min="0" name="monthly_employer_match" value="{{ settings.monthly_employer_match }}" class="input input-bordered" />
+                        </div>
+                        <div class="form-control">
+                            <label class="label"><span class="label-text">Extra Mortgage Principal</span></label>
+                            <input aria-label="Extra Mortgage Principal" type="number" step="0.01" min="0" name="monthly_real_estate_contribution" value="{{ settings.monthly_real_estate_contribution }}" class="input input-bordered" />
+                        </div>
+                        <div class="form-control">
+                            <label class="label"><span class="label-text">Mortgage Payment (all properties)</span></label>
+                            <input aria-label="Mortgage Payment (all properties)" type="number" step="0.01" min="0" name="monthly_mortgage_payment" value="{{ settings.monthly_mortgage_payment }}" class="input input-bordered" />
+                        </div>
+                        <div class="form-control">
+                            <label class="label"><span class="label-text">Other Debt Payment (student, car)</span></label>
+                            <input aria-label="Other Debt Payment (student, car)" type="number" step="0.01" min="0" name="monthly_liability_payment" value="{{ settings.monthly_liability_payment }}" class="input input-bordered" />
+                        </div>
+                    </div>
+                    <p class="text-xs text-base-content/70">
+                        Returns compound to the yearly rate you enter. The mortgage payment is principal and
+                        interest for every loan linked to a property, as one total; 0 holds those loans flat.
+                        Property equity is the projected value minus what&rsquo;s left on the mortgage
+                        (your ownership share of both).
+                    </p>
+                    {% if projection.summary.mortgage_grows %}
+                    <p class="text-xs text-warning">The mortgage payment is less than the monthly interest, so the mortgage balance grows.</p>
+                    {% endif %}
+
+                    <div class="card-actions justify-end">
+                        <button type="submit" class="btn btn-primary">Update Projection</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+
+        <div class="space-y-6">
+            <div class="grid gap-4 sm:grid-cols-2">
+                <div class="card bg-base-100 shadow">
+                    <div class="card-body min-w-0">
+                        <div class="text-sm text-base-content/70">Current Net Worth</div>
+                        <div class="whitespace-nowrap text-[clamp(1.05rem,1.9vw,1.85rem)] font-bold leading-tight text-primary">{{ projection.starting_snapshot.net_worth|money(0) }}</div>
+                    </div>
+                </div>
+                <div class="card bg-base-100 shadow">
+                    <div class="card-body min-w-0">
+                        <div class="text-sm text-base-content/70">Projected Net Worth</div>
+                        <div class="whitespace-nowrap text-[clamp(1.05rem,1.9vw,1.85rem)] font-bold leading-tight {{ 'text-success' if projection.summary.ending_net_worth >= 0 else 'text-error' }}">{{ projection.summary.ending_net_worth|money(0) }}</div>
+                        <div class="text-xs text-base-content/60">In {{ projection.summary.years }} years</div>
+                    </div>
+                </div>
+                <div class="card bg-base-100 shadow">
+                    <div class="card-body min-w-0">
+                        <div class="text-sm text-base-content/70">Projected Assets</div>
+                        <div class="whitespace-nowrap text-[clamp(1.05rem,1.9vw,1.85rem)] font-bold leading-tight">{{ projection.summary.ending_assets|money(0) }}</div>
+                    </div>
+                </div>
+                <div class="card bg-base-100 shadow">
+                    <div class="card-body min-w-0">
+                        <div class="text-sm text-base-content/70">Monthly Contributions</div>
+                        <div class="whitespace-nowrap text-[clamp(1.05rem,1.9vw,1.85rem)] font-bold leading-tight">{{ projection.summary.monthly_contributions_total|money(0) }}</div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="card bg-base-100 shadow">
+                <div class="card-body">
+                    <h2 class="card-title">Net Worth Projection</h2>
+                    <p class="text-sm text-base-content/70">Uses your current live balances as the starting point, then applies monthly growth and contributions.</p>
+                    <div class="h-80">
+                        <canvas id="planProjectionChart"></canvas>
+                    </div>
+                </div>
+            </div>
+
+            <div class="grid gap-6 lg:grid-cols-2">
+                <div class="card bg-base-100 shadow">
+                    <div class="card-body">
+                        <h2 class="card-title">Starting Snapshot</h2>
+                        <div class="space-y-3 text-sm">
+                            <div class="flex items-center justify-between"><span>Cash / HYSA</span><span class="font-semibold">{{ projection.starting_snapshot.cash|money(0) }}</span></div>
+                            <div class="flex items-center justify-between"><span>Taxable Investments</span><span class="font-semibold">{{ projection.starting_snapshot.taxable|money(0) }}</span></div>
+                            <div class="flex items-center justify-between"><span>Retirement</span><span class="font-semibold">{{ projection.starting_snapshot.retirement|money(0) }}</span></div>
+                            <div class="flex items-center justify-between"><span>Real Estate Equity</span><span class="font-semibold">{{ projection.starting_snapshot.real_estate_equity|money(0) }}</span></div>
+                            <div class="flex items-center justify-between"><span>Liabilities</span><span class="font-semibold text-error">{{ projection.starting_snapshot.liabilities|money(0) }}</span></div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="card bg-base-100 shadow">
+                    <div class="card-body">
+                        <h2 class="card-title">Projected End State</h2>
+                        <div class="space-y-3 text-sm">
+                            <div class="flex items-center justify-between"><span>Cash / HYSA</span><span class="font-semibold">{{ projection.ending_snapshot.cash|money(0) }}</span></div>
+                            <div class="flex items-center justify-between"><span>Taxable Investments</span><span class="font-semibold">{{ projection.ending_snapshot.taxable|money(0) }}</span></div>
+                            <div class="flex items-center justify-between"><span>Retirement</span><span class="font-semibold">{{ projection.ending_snapshot.retirement|money(0) }}</span></div>
+                            <div class="flex items-center justify-between"><span>Real Estate Equity</span><span class="font-semibold">{{ projection.ending_snapshot.real_estate_equity|money(0) }}</span></div>
+                            <div class="flex items-center justify-between"><span>Liabilities</span><span class="font-semibold text-error">{{ projection.ending_snapshot.liabilities|money(0) }}</span></div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="card bg-base-100 shadow">
+                <div class="card-body">
+                    <h2 class="card-title">Yearly Breakdown</h2>
+                    <div class="overflow-x-auto">
+                        <table class="table table-sm">
+                            <thead>
+                                <tr>
+                                    <th>Point</th>
+                                    <th class="text-right">Cash</th>
+                                    <th class="text-right">Taxable</th>
+                                    <th class="text-right">Retirement</th>
+                                    <th class="text-right">Real Estate</th>
+                                    <th class="text-right">Liabilities</th>
+                                    <th class="text-right">Net Worth</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for row in projection.yearly_rows %}
+                                <tr>
+                                    <td>{{ row.label }}</td>
+                                    <td class="text-right">{{ row.cash|money(0) }}</td>
+                                    <td class="text-right">{{ row.taxable|money(0) }}</td>
+                                    <td class="text-right">{{ row.retirement|money(0) }}</td>
+                                    <td class="text-right">{{ row.real_estate_equity|money(0) }}</td>
+                                    <td class="text-right text-error">{{ row.liabilities|money(0) }}</td>
+                                    <td class="text-right font-semibold">{{ row.net_worth|money(0) }}</td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+const planCtx = document.getElementById("planProjectionChart");
+if (planCtx) {
+    const projectionPoints = {{ projection.chart_points|tojson }};
+    new Chart(planCtx, {
+        type: "line",
+        data: {
+            labels: projectionPoints.map((point) => point.label),
+            datasets: [
+                {
+                    label: "Net Worth",
+                    data: projectionPoints.map((point) => point.net_worth),
+                    borderColor: LanternColors.primary,
+                    backgroundColor: LanternColors.fill(LanternColors.primary, 0.12),
+                    fill: true,
+                    tension: 0.2,
+                    pointRadius: 0,
+                    borderWidth: 3,
+                },
+                {
+                    label: "Liabilities",
+                    data: projectionPoints.map((point) => point.liabilities),
+                    borderColor: LanternColors.bad,
+                    backgroundColor: LanternColors.fill(LanternColors.bad, 0.08),
+                    fill: false,
+                    tension: 0.15,
+                    pointRadius: 0,
+                    borderWidth: 2,
+                },
+            ],
+        },
+        options: {
+            maintainAspectRatio: false,
+            interaction: {
+                mode: "index",
+                intersect: false,
+            },
+            plugins: {
+                legend: {
+                    position: "bottom",
+                },
+            },
+            scales: {
+                y: {
+                    ticks: {
+                        callback: (value) => "$" + Number(value).toLocaleString(),
+                    },
+                },
+            },
+        },
+    });
+}
+</script>
+{% endblock %}

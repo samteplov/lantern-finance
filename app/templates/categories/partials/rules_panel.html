@@ -1,0 +1,63 @@
+<h3 class="font-bold text-lg mb-1">Match Rules &mdash; {{ category.name }}</h3>
+<p class="text-sm text-base-content/70 mb-4">
+    Exclusion rules always run first and block this category regardless of priority.
+    Include rules below run in priority order (lower number wins; ties break toward the longer/more specific pattern).
+</p>
+
+<div class="overflow-x-auto">
+    <table class="table table-sm">
+        <thead>
+            <tr>
+                <th>Pattern</th>
+                <th>Type</th>
+                <th></th>
+                <th>Priority</th>
+                <th></th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for rule in exclusion_rules %}
+            <tr>
+                <td class="break-all">{{ rule.pattern }}</td>
+                <td><span class="badge badge-ghost badge-sm">{{ rule.match_type }}</span></td>
+                <td><span class="badge badge-error badge-sm">Exclude</span></td>
+                <td>&mdash;</td>
+                <td>
+                    <div class="flex flex-col sm:flex-row gap-1 items-end sm:justify-end">
+                        <button class="btn btn-ghost btn-xs" hx-get="/categories/{{ category.id }}/rules/{{ rule.id }}/edit" hx-target="#rules-modal-content" hx-swap="innerHTML">Edit</button>
+                        <button class="btn btn-ghost btn-xs text-error" hx-delete="/categories/{{ category.id }}/rules/{{ rule.id }}" hx-target="#rules-modal-content" hx-swap="innerHTML" hx-confirm="Delete this rule?" hx-disabled-elt="this">Delete</button>
+                    </div>
+                </td>
+            </tr>
+            {% endfor %}
+            {% for rule in include_rules %}
+            <tr>
+                <td class="break-all">{{ rule.pattern }}</td>
+                <td><span class="badge badge-ghost badge-sm">{{ rule.match_type }}</span></td>
+                <td></td>
+                <td>{{ rule.priority }}</td>
+                <td>
+                    <div class="flex flex-col sm:flex-row gap-1 items-end sm:justify-end">
+                        <button class="btn btn-ghost btn-xs" hx-get="/categories/{{ category.id }}/rules/{{ rule.id }}/edit" hx-target="#rules-modal-content" hx-swap="innerHTML">Edit</button>
+                        <button class="btn btn-ghost btn-xs text-error" hx-delete="/categories/{{ category.id }}/rules/{{ rule.id }}" hx-target="#rules-modal-content" hx-swap="innerHTML" hx-confirm="Delete this rule?" hx-disabled-elt="this">Delete</button>
+                    </div>
+                </td>
+            </tr>
+            {% endfor %}
+            {% if not exclusion_rules and not include_rules %}
+            <tr>
+                <td colspan="5" class="text-center text-base-content/70">No rules yet.</td>
+            </tr>
+            {% endif %}
+        </tbody>
+    </table>
+</div>
+
+{% include "categories/partials/rule_form.html" %}
+
+<div class="modal-action">
+    <button type="button" class="btn btn-ghost" onclick="document.getElementById('rules-modal').close()">Close</button>
+</div>
+{# UI-24: keep the category's rule-count badge on the page in step. #}
+{% set rule_count = (exclusion_rules|length) + (include_rules|length) %}
+<span id="rule-count-{{ category.id }}" hx-swap-oob="true" class="badge badge-ghost badge-sm">{{ rule_count }} rule{{ 's' if rule_count != 1 else '' }}</span>

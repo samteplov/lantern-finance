@@ -1,0 +1,172 @@
+{% extends "base.html" %}
+
+{% block title %}{{ account.name }} Holdings - {{ app_name }}{% endblock %}
+
+{% block content %}
+<div class="space-y-6">
+    <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+        <div class="flex items-center gap-4">
+            <a href="/investments" class="btn btn-ghost btn-sm">{# UI-35 #}
+                <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7" />
+                </svg>
+                Back
+            </a>
+            <div>
+                <h1 class="text-2xl font-bold">{{ account.name }}</h1>
+                <p class="text-base-content/70">{{ account.institution or 'Manual Account' }} - Holdings</p>
+            </div>
+        </div>
+        <div class="flex gap-2">
+            <button
+                class="btn btn-outline btn-sm"
+                hx-post="/holdings/account/{{ account.id }}/refresh-all"
+                hx-disabled-elt="this"
+                hx-indicator="#refresh-indicator"
+            >
+                <span id="refresh-indicator" class="loading loading-spinner loading-sm htmx-indicator"></span>
+                Refresh Prices
+            </button>
+            <a href="/holdings/account/{{ account.id }}/new" class="btn btn-primary btn-sm">
+                <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4" />
+                </svg>
+                Add Holding
+            </a>
+        </div>
+    </div>
+
+    <!-- Summary Stats -->
+    <div class="stats stats-vertical sm:stats-horizontal shadow bg-base-100 w-full">
+        <div class="stat">
+            <div class="stat-title">Total Value</div>
+            <div class="stat-value text-primary">{{ total_value|money }}</div>
+            {% if unpriced_count %}
+            <div class="stat-desc text-warning">
+                {{ unpriced_count }} unpriced{% if unpriced_count - unvalued_count %}, {{ unpriced_count - unvalued_count }} counted at cost basis{% endif %}{% if unvalued_count %}; {{ unvalued_count }} with no price or cost basis{% if account.is_manual %}, so other pages use this account&rsquo;s last recorded balance{% endif %}{% endif %}
+            </div>
+            {% endif %}
+        </div>
+        <div class="stat">
+            <div class="stat-title">Total Cost</div>
+            <div class="stat-value">{{ total_cost|money }}</div>
+        </div>
+        <div class="stat">
+            <div class="stat-title">Total Gain/Loss</div>
+            <div class="stat-value {% if total_gain >= 0 %}text-success{% else %}text-error{% endif %}">
+                {{ total_gain|money(sign=True) }}
+            </div>
+            {% if total_cost > 0 %}
+            <div class="stat-desc">{{ "{:.1f}".format(total_gain / total_cost * 100) }}%</div>
+            {% endif %}
+        </div>
+    </div>
+
+    <!-- Holdings Table -->
+    <div class="card bg-base-100 shadow">
+        <div class="card-body">
+            <div class="overflow-x-auto">
+                <table class="table">
+                    <thead>
+                        <tr>
+                            <th>Symbol</th>
+                            <th>Name</th>
+                            <th>Source</th>
+                            <th>Type</th>
+                            <th class="text-right">Shares</th>
+                            <th class="text-right">Price</th>
+                            <th class="text-right">Value</th>
+                            <th class="text-right">Cost Basis</th>
+                            <th class="text-right">Gain/Loss</th>
+                            <th></th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for holding in holdings %}
+                        <tr>
+                            <td class="font-bold">{{ holding.ticker }}</td>
+                            <td>{{ holding.name or '—' }}</td>
+                            <td>
+                                {% if holding.price_source == 'tsp' %}
+                                <span class="badge badge-info badge-sm">TSP</span>
+                                {% else %}
+                                <span class="badge badge-ghost badge-sm">Yahoo</span>
+                                {% endif %}
+                            </td>
+                            <td>
+                                <span class="badge badge-outline badge-sm">{{ (holding.holding_class or 'uncategorized')|replace('_', ' ')|title }}</span>
+                            </td>
+                            <td class="text-right">{{ "{:,.4f}".format(holding.shares) }}</td>
+                            <td class="text-right">
+                                {% if holding.last_price %}
+                                {{ holding.last_price|money }}
+                                {% if holding.last_price_updated is stale_price %}
+                                <span class="badge badge-warning badge-xs ml-1" title="Price last updated {{ holding.last_price_updated|local_time }}; prices more than {{ STALE_PRICE_HOURS }} hours old are flagged">stale</span>
+                                {% endif %}
+                                {% else %}
+                                —
+                                {% endif %}
+                            </td>
+                            <td class="text-right font-medium">
+                                {% if holding.market_value %}
+                                {{ holding.market_value|money }}
+                                {% else %}
+                                —
+                                {% endif %}
+                            </td>
+                            <td class="text-right">
+                                {% if holding.cost_basis %}
+                                {{ holding.cost_basis|money }}
+                                {% else %}
+                                —
+                                {% endif %}
+                            </td>
+                            <td class="text-right {% if holding.gain_loss and holding.gain_loss >= 0 %}text-success{% elif holding.gain_loss %}text-error{% endif %}">
+                                {% if holding.gain_loss is not none %}
+                                {{ holding.gain_loss|money(sign=True) }}
+                                {% if holding.gain_loss_percent is not none %}
+                                <span class="text-xs">({{ "{:.1f}".format(holding.gain_loss_percent) }}%)</span>
+                                {% endif %}
+                                {% else %}
+                                —
+                                {% endif %}
+                            </td>
+                            <td>
+                                <div class="flex gap-1">
+                                    <button
+                                        class="btn btn-ghost btn-xs"
+                                        hx-post="/holdings/{{ holding.id }}/refresh-price"
+                                        hx-swap="none"
+                                        hx-disabled-elt="this"
+                                        title="Refresh price"
+                                        aria-label="Refresh price for {{ holding.ticker }}"
+                                    >
+                                        <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+                                        </svg>
+                                    </button>
+                                    <a href="/holdings/{{ holding.id }}/edit" class="btn btn-ghost btn-xs">Edit</a>
+                                    <button
+                                        class="btn btn-ghost btn-xs text-error"
+                                        hx-delete="/holdings/{{ holding.id }}"
+                                        hx-confirm="Delete {{ holding.ticker }}?"
+                                    >
+                                        Delete
+                                    </button>
+                                </div>
+                            </td>
+                        </tr>
+                        {% else %}
+                        <tr>
+                            <td colspan="10" class="text-center text-base-content/70">
+                                No holdings yet. Add your first stock to start tracking.
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

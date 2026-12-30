@@ -1,0 +1,965 @@
+{% extends "base.html" %}
+
+{% block chart_scripts %}{% include "partials/chart_scripts.html" %}{% endblock %}
+
+{% block title %}Dashboard - {{ app_name }}{% endblock %}
+
+{% block content %}
+<div class="space-y-6">
+    <!-- Header -->
+    <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+        <div>
+            <h1 class="text-2xl font-bold">Dashboard</h1>
+            <p class="text-base-content/70">Your financial overview</p>
+        </div>
+        <div class="flex items-center gap-3">
+        {% if last_sync %}<span class="text-sm text-base-content/70">Last synced {{ last_sync }}</span>{% endif %}
+        <button
+            class="btn btn-primary"
+            hx-post="/settings/sync"
+            hx-disabled-elt="this"
+            hx-target="#sync-status"
+            hx-swap="innerHTML"
+            hx-indicator="#sync-indicator"
+        >
+            <span id="sync-indicator" class="loading loading-spinner loading-sm htmx-indicator"></span>
+            Sync Now
+        </button>
+        </div>
+    </div>
+
+    <div id="sync-status"></div>
+
+    <!-- Net Worth Summary -->
+    <div class="stats stats-vertical sm:stats-horizontal shadow bg-base-100 w-full">
+        <div class="stat">
+            <div class="stat-title">Net Worth</div>
+            <div class="stat-value text-primary">{{ balances.net_worth|money }}</div>
+            <div class="stat-desc">Assets minus liabilities</div>
+        </div>
+        <div class="stat">
+            <div class="stat-title">Total Assets</div>
+            <div class="stat-value text-success">{{ balances.total_assets|money }}</div>
+            <div class="stat-desc">Including real estate equity</div>
+        </div>
+        <div class="stat">
+            <div class="stat-title">Total Liabilities</div>
+            <div class="stat-value text-error">{{ balances.total_liabilities|money }}</div>
+            <div class="stat-desc">{{ balances.accounts|rejectattr('counts_as_asset')|list|length }} accounts</div>
+        </div>
+        {% if property_data.properties %}
+        <div class="stat">
+            <div class="stat-title">Real Estate Equity</div>
+            <div class="stat-value text-accent">{{ property_data.total_equity|money(0) }}</div>
+            <div class="stat-desc">{{ property_data.properties|length }} properties</div>
+        </div>
+        {% endif %}
+    </div>
+
+    <div class="card bg-base-100 shadow">
+        <div class="card-body">
+            <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 mb-2">
+                <h2 class="card-title">Market & Portfolio Change</h2>
+                <form action="/" method="get">
+                    <input type="hidden" name="net_worth_window" value="{{ net_worth_window }}" />
+                    {% if not nav.is_current %}<input type="hidden" name="period" value="{{ selected_period }}" />{% endif %}
+                    <select aria-label="Change period"
+                        name="change_window"
+                        class="select select-bordered select-sm"
+                        onchange="this.form.submit()"
+                    >
+                        {% for value, label in change_window_options %}
+                        <option value="{{ value }}" {% if change_window == value %}selected{% endif %}>{{ label }}</option>
+                        {% endfor %}
+                    </select>
+                </form>
+            </div>
+
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                <div>
+                    <h3 class="font-semibold text-sm mb-2">Major Indices</h3>
+                    <div class="overflow-x-auto">
+                        <table class="table table-sm">
+                            <thead>
+                                <tr>
+                                    <th>Index</th>
+                                    <th>Trend</th>
+                                    <th class="text-right">Change</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for idx in market_index_changes.indices %}
+                                <tr>
+                                    <td>{{ idx.label }}</td>
+                                    <td class="w-28">
+                                        {% if idx.available and idx.sparkline %}
+                                        <svg class="sparkline w-24 h-8" data-values='{{ idx.sparkline|tojson }}'></svg>
+                                        {% else %}
+                                        <span class="text-base-content/40">—</span>
+                                        {% endif %}
+                                    </td>
+                                    <td class="text-right {% if idx.available and idx.change >= 0 %}text-success{% elif idx.available %}text-error{% endif %}">
+                                        {% if idx.available %}
+                                        {% if idx.change >= 0 %}+{% endif %}{{ "{:.2f}".format(idx.change_pct) }}%
+                                        <div class="text-xs {% if idx.change >= 0 %}text-success{% else %}text-error{% endif %}">
+                                            {% if idx.change >= 0 %}+{% endif %}{{ "{:,.2f}".format(idx.change) }}
+                                        </div>
+                                        {% else %}
+                                        —
+                                        {% endif %}
+                                    </td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <div>
+                    <h3 class="font-semibold text-sm mb-2">Your Balance Changes</h3>
+                    {% if balance_change_snapshot.has_data and balance_change_snapshot.net_worth_change is not none %}
+                    <div class="grid grid-cols-1 gap-2 text-sm">
+                        <div class="flex items-center justify-between p-3 rounded-lg bg-base-200">
+                            <span>Assets</span>
+                            {% if balance_change_snapshot.assets_sparkline %}
+                            <svg class="sparkline w-20 h-6 mx-3" data-values='{{ balance_change_snapshot.assets_sparkline|tojson }}'></svg>
+                            {% endif %}
+                            <span class="font-semibold {% if balance_change_snapshot.assets_change >= 0 %}text-success{% else %}text-error{% endif %}">
+                                {{ balance_change_snapshot.assets_change|money(sign=True) }}
+                            </span>
+                        </div>
+                        <div class="flex items-center justify-between p-3 rounded-lg bg-base-200">
+                            <span>Liabilities</span>
+                            {% if balance_change_snapshot.liabilities_sparkline %}
+                            <svg class="sparkline w-20 h-6 mx-3" data-invert="true" data-values='{{ balance_change_snapshot.liabilities_sparkline|tojson }}'></svg>
+                            {% endif %}
+                            <span class="font-semibold {% if balance_change_snapshot.liabilities_change <= 0 %}text-success{% else %}text-error{% endif %}">
+                                {{ balance_change_snapshot.liabilities_change|money(sign=True) }}
+                            </span>
+                        </div>
+                        <div class="flex items-center justify-between p-3 rounded-lg bg-base-200">
+                            <span>Net Worth</span>
+                            {% if balance_change_snapshot.net_worth_sparkline %}
+                            <svg class="sparkline w-20 h-6 mx-3" data-values='{{ balance_change_snapshot.net_worth_sparkline|tojson }}'></svg>
+                            {% endif %}
+                            <span class="font-semibold {% if balance_change_snapshot.net_worth_change >= 0 %}text-success{% else %}text-error{% endif %}">
+                                {{ balance_change_snapshot.net_worth_change|money(sign=True) }}
+                            </span>
+                        </div>
+                    </div>
+                    {% else %}
+                    <p class="text-sm text-base-content/70">Not enough snapshot history to calculate changes for this window.</p>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Asset Breakdown -->
+    <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+        <!-- Liquid vs Non-Liquid -->
+        <div class="card bg-base-100 shadow">
+            <div class="card-body">
+                <h2 class="card-title text-lg">Liquidity</h2>
+                <div class="h-48">
+                    <canvas id="liquidityChart"></canvas>
+                </div>
+                <div class="grid grid-cols-2 gap-2 mt-2 text-sm">
+                    <div>
+                        <div class="text-base-content/70">Liquid</div>
+                        <div class="font-semibold text-success">{{ asset_breakdown.liquid.total|money(0) }}</div>
+                    </div>
+                    <div>
+                        <div class="text-base-content/70">Non-Liquid</div>
+                        <div class="font-semibold text-warning">{{ asset_breakdown.non_liquid.total|money(0) }}</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Retirement Savings -->
+        <div class="card bg-base-100 shadow">
+            <div class="card-body">
+                <h2 class="card-title text-lg">Retirement Savings</h2>
+                <div class="stat px-0 py-2">
+                    <div class="stat-value text-primary">{{ asset_breakdown.retirement.total|money(0) }}</div>
+                    <div class="stat-desc">{{ asset_breakdown.retirement.accounts|length }} retirement accounts</div>
+                </div>
+                {% if asset_breakdown.retirement.accounts %}
+                <div class="overflow-x-auto">
+                    <table class="table table-xs">
+                        <tbody>
+                            {% for account in asset_breakdown.retirement.accounts %}
+                            <tr>
+                                <td>{{ account.name }}</td>
+                                <td class="text-right">{{ account.balance|money(0) }}</td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+                {% else %}
+                <p class="text-sm text-base-content/70">Mark accounts as "Retirement" in the Accounts page.</p>
+                {% endif %}
+            </div>
+        </div>
+
+        <!-- Asset Allocation Pie (Liquid/Retirement/Real Estate) -->
+        <div class="card bg-base-100 shadow">
+            <div class="card-body">
+                <h2 class="card-title text-lg">Asset Allocation</h2>
+                <div class="h-48">
+                    <canvas id="allocationChart"></canvas>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Asset Class Breakdown -->
+    {% if asset_class_breakdown.breakdown %}
+    <div class="card bg-base-100 shadow">
+        <div class="card-body">
+            <div class="flex justify-between items-center">
+                <h2 class="card-title">Asset Class Breakdown</h2>
+                <span class="text-sm text-base-content/70">Total: {{ asset_class_breakdown.total|money(0) }}</span>
+            </div>
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                <!-- Chart -->
+                <div class="h-64">
+                    <canvas id="assetClassChart"></canvas>
+                </div>
+                <!-- Breakdown Table -->
+                <div>
+                    <table class="table table-sm">
+                        <thead>
+                            <tr>
+                                <th>Asset Class</th>
+                                <th class="text-right">Amount</th>
+                                <th class="text-right">%</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for item in asset_class_breakdown.breakdown %}
+                            <tr>
+                                <td>
+                                    <div class="flex items-center gap-2">
+                                        <div class="w-3 h-3 rounded-full" style="background-color: {{ item.color }}"></div>
+                                        {{ item.display_name }}
+                                    </div>
+                                </td>
+                                <td class="text-right">{{ item.amount|money(0) }}</td>
+                                <td class="text-right">{{ "{:.1f}".format(item.percentage) }}%</td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+    {% endif %}
+
+    <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+        <!-- Monthly Summary -->
+        <div class="card bg-base-100 shadow">
+            <div class="card-body">
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                    <h2 class="card-title">{{ current_month }} Summary</h2>
+                    {% include "partials/month_nav.html" %}
+                </div>
+                <div class="stats stats-vertical">
+                    <div class="stat px-0">
+                        <div class="stat-title">Income</div>
+                        <button
+                            class="stat-value text-success text-2xl text-left hover:underline"
+                            hx-get="/partials/monthly-drilldown?year={{ selected_year }}&month={{ selected_month }}&metric=income"
+                            hx-target="#dashboard-drilldown-content"
+                            hx-swap="innerHTML"
+                        >
+                            {{ monthly.total_income|money }}
+                        </button>
+                    </div>
+                    <div class="stat px-0">
+                        <div class="stat-title">Spending</div>
+                        <button
+                            class="stat-value text-error text-2xl text-left hover:underline"
+                            hx-get="/partials/monthly-drilldown?year={{ selected_year }}&month={{ selected_month }}&metric=spending"
+                            hx-target="#dashboard-drilldown-content"
+                            hx-swap="innerHTML"
+                        >
+                            {{ monthly.total_spending|money }}
+                        </button>
+                    </div>
+                    <div class="stat px-0">
+                        <div class="stat-title">Savings/Investments (Net)</div>
+                        <button
+                            class="stat-value text-2xl text-left hover:underline {% if monthly.total_savings_investments >= 0 %}text-primary{% else %}text-error{% endif %}"
+                            hx-get="/partials/monthly-drilldown?year={{ selected_year }}&month={{ selected_month }}&metric=investment_flows"
+                            hx-target="#dashboard-drilldown-content"
+                            hx-swap="innerHTML"
+                        >
+                            {{ monthly.total_savings_investments|money }}
+                        </button>
+                        <div class="stat-desc">
+                            Gross {{ savings_investments.gross_contributions|money }}
+                            · Withdrawals {{ savings_investments.types[2].amount|money }}
+                        </div>
+                    </div>
+                    <div class="stat px-0">
+                        <div class="stat-title">Contributions (Gross)</div>
+                        <button
+                            class="stat-value text-2xl text-left hover:underline text-primary"
+                            hx-get="/partials/monthly-drilldown?year={{ selected_year }}&month={{ selected_month }}&metric=investment_contributions"
+                            hx-target="#dashboard-drilldown-content"
+                            hx-swap="innerHTML"
+                        >
+                            {{ savings_investments.gross_contributions|money }}
+                        </button>
+                        <div class="stat-desc">
+                            Personal + Employer Match
+                        </div>
+                    </div>
+                    <div class="stat px-0">
+                        <div class="stat-title">Net</div>
+                        <div class="stat-value text-2xl {% if monthly.net >= 0 %}text-success{% else %}text-error{% endif %}">
+                            {{ monthly.net|money }}
+                        </div>
+                        {% if monthly.non_retirement_contributions > 0 %}
+                        <div class="stat-desc">
+                            Includes -{{ monthly.non_retirement_contributions|money }} contributions paid from income
+                        </div>
+                        {% endif %}
+                    </div>
+                </div>
+
+                <div class="divider my-2"></div>
+                <div class="flex items-center justify-between mb-2">
+                    <h3 class="font-semibold text-sm">Budget Snapshot</h3>
+                    <a href="/budgets?period={{ selected_period }}" class="btn btn-ghost btn-xs">View Budgets</a>
+                </div>
+                {% if budget_snapshot.has_budgets %}
+                <div class="grid grid-cols-2 gap-3 text-sm">
+                    <div class="p-3 rounded-lg bg-base-200">
+                        <div class="text-base-content/70">Budgeted</div>
+                        <div class="font-semibold text-primary">{{ budget_snapshot.total_budget|money(0) }}</div>
+                    </div>
+                    <div class="p-3 rounded-lg bg-base-200">
+                        <div class="text-base-content/70">Spent</div>
+                        <div class="font-semibold text-error">{{ budget_snapshot.total_actual|money(0) }}</div>
+                    </div>
+                    <div class="p-3 rounded-lg bg-base-200">
+                        <div class="text-base-content/70">Remaining</div>
+                        <div class="font-semibold {% if budget_snapshot.remaining >= 0 %}text-success{% else %}text-error{% endif %}">
+                            {{ budget_snapshot.remaining|money(0) }}
+                        </div>
+                    </div>
+                    <div class="p-3 rounded-lg bg-base-200">
+                        <div class="text-base-content/70">Over Budget</div>
+                        <div class="font-semibold {% if budget_snapshot.over_budget_count == 0 %}text-success{% else %}text-warning{% endif %}">
+                            {{ budget_snapshot.over_budget_count }} categories
+                        </div>
+                    </div>
+                </div>
+                {% else %}
+                <p class="text-sm text-base-content/70">
+                    No budgets configured yet.
+                    <a href="/budgets?period={{ selected_period }}" class="link link-primary">Add budgets</a>
+                    to track spending vs targets.
+                </p>
+                {% endif %}
+            </div>
+        </div>
+
+        <!-- Spending by Category -->
+        <div class="card bg-base-100 shadow">
+            <div class="card-body">
+                <h2 class="card-title">Spending by Category</h2>
+                <div class="h-64">
+                    <canvas id="categoryChart"></canvas>
+                </div>
+                <div class="divider my-2"></div>
+                <h3 class="font-semibold text-sm">Top 10 Categories ({{ current_month }})</h3>
+                <div class="overflow-x-auto">
+                    <table class="table table-sm">
+                        <thead>
+                            <tr>
+                                <th>Category</th>
+                                <th class="text-right">Amount</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% set top_spending_categories = monthly.categories|sort(attribute='amount', reverse=True) %}
+                            {% for cat in top_spending_categories %}
+                            {% if loop.index <= 10 %}
+                            <tr>
+                                <td>
+                                    <div class="flex items-center gap-2">
+                                        <span class="w-3 h-3 rounded-full inline-block" style="background-color: {{ cat.color }}"></span>
+                                        {{ cat.name }}
+                                    </div>
+                                </td>
+                                <td class="text-right text-error">{{ cat.amount|money }}</td>
+                            </tr>
+                            {% endif %}
+                            {% else %}
+                            <tr>
+                                <td colspan="2" class="text-center text-base-content/70">No spending categories this month</td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Savings & Investments Cash Flow -->
+    {% if savings_investments.has_activity or savings_investments_history.series %}
+    <div class="card bg-base-100 shadow">
+        <div class="card-body">
+            <h2 class="card-title">Savings & Investments Cash Flow</h2>
+            <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                <!-- This Month's Total -->
+                <div class="stat bg-base-200 rounded-lg">
+                    <div class="stat-title">{{ current_month }} Net</div>
+                    <div class="stat-value {% if savings_investments.net_contributions >= 0 %}text-primary{% else %}text-error{% endif %}">
+                        {{ savings_investments.net_contributions|money(0) }}
+                    </div>
+                    <div class="stat-desc">Contributions + match - withdrawals</div>
+                </div>
+
+                <!-- Breakdown by Type -->
+                <div class="lg:col-span-2">
+                    {% if savings_investments.types %}
+                    <div class="overflow-x-auto">
+                        <table class="table table-sm">
+                            <thead>
+                                <tr>
+                                    <th>Type</th>
+                                    <th class="text-right">Amount</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for item in savings_investments.types %}
+                                <tr>
+                                    <td>
+                                        <div class="flex items-center gap-2">
+                                            <span class="w-3 h-3 rounded-full inline-block" style="background-color: {{ item.color }}"></span>
+                                            {{ item.name }}
+                                        </div>
+                                    </td>
+                                    <td class="text-right {% if item.signed_amount >= 0 %}text-success{% else %}text-error{% endif %}">
+                                        {% if item.signed_amount >= 0 %}+{% endif %}{{ item.amount|money }}
+                                    </td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                    {% else %}
+                    <p class="text-base-content/70">No investment flow transactions this month.</p>
+                    {% endif %}
+                </div>
+            </div>
+
+            <!-- Monthly Trend -->
+            {% if savings_investments_history.series %}
+            <div class="divider"></div>
+            <h3 class="font-semibold mb-2">Monthly Contribution Trend</h3>
+            <div class="flex flex-wrap gap-3 mb-3">
+                {% for series in savings_investments_history.series %}
+                <label class="label cursor-pointer justify-start gap-2">
+                    <input
+                        type="checkbox"
+                        class="checkbox checkbox-sm savings-series-toggle"
+                        data-series-index="{{ loop.index0 }}"
+                        checked
+                    />
+                    <span class="w-3 h-3 rounded-full inline-block" style="background-color: {{ series.color }}"></span>
+                    <span class="label-text text-sm">{{ series.name }}</span>
+                </label>
+                {% endfor %}
+                <span class="badge badge-outline badge-sm">Total line always shown</span>
+            </div>
+            <div class="h-48">
+                <canvas id="investmentChart"></canvas>
+            </div>
+            {% endif %}
+        </div>
+    </div>
+    {% endif %}
+
+    <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+        <!-- Account Balances -->
+        <div class="card bg-base-100 shadow">
+            <div class="card-body">
+                <div class="flex justify-between items-center">
+                    <h2 class="card-title">Account Balances</h2>
+                    <a href="/accounts" class="btn btn-ghost btn-sm">View All</a>
+                </div>
+                <div class="overflow-x-auto">
+                    <table class="table table-sm">
+                        <thead>
+                            <tr>
+                                <th>Account</th>
+                                <th class="text-right">Balance</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for account in balances.accounts %}
+                            {% if account.type != 'Real Estate' %}
+                            <tr>
+                                <td>
+                                    <div class="font-medium">{{ account.name }}</div>
+                                    <div class="text-sm text-base-content/70">{{ account.institution }}</div>
+                                </td>
+                                <td class="text-right {% if account.counts_as_asset %}text-success{% else %}text-error{% endif %}">
+                                    {{ account.balance|money }}
+                                </td>
+                            </tr>
+                            {% endif %}
+                            {% else %}
+                            <tr>
+                                <td colspan="2" class="text-center text-base-content/70">
+                                    No accounts. <a href="/settings/simplefin/setup" class="link link-primary">Connect SimpleFIN</a>
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+
+                {% if property_data.properties %}
+                <div class="divider my-2"></div>
+                <div class="flex justify-between items-center mb-2">
+                    <h3 class="font-semibold">Real Estate</h3>
+                    <a href="/properties" class="btn btn-ghost btn-xs">Manage</a>
+                </div>
+                <table class="table table-sm">
+                    <tbody>
+                        {% for prop in property_data.properties %}
+                        <tr>
+                            <td>
+                                <a href="/properties/{{ prop.id }}" class="font-medium hover:text-primary">{{ prop.name }}</a>
+                                <div class="text-sm text-base-content/70">Value: {{ prop.value|money(0) }}</div>
+                            </td>
+                            <td class="text-right text-success">
+                                {{ prop.equity|money(0) }}
+                                <div class="text-xs text-base-content/70">equity</div>
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+                {% endif %}
+            </div>
+        </div>
+
+        <!-- Recent Transactions -->
+        <div class="card bg-base-100 shadow">
+            <div class="card-body">
+                <div class="flex justify-between items-center">
+                    <h2 class="card-title">Recent Transactions</h2>
+                    <a href="/transactions" class="btn btn-ghost btn-sm">View All</a>
+                </div>
+                <div class="overflow-x-auto">
+                    <table class="table table-sm">
+                        <tbody>
+                            {% for txn in recent_transactions %}
+                            <tr>
+                                <td>
+                                    <div class="font-medium">{{ txn.description }}</div>
+                                    <div class="text-sm text-base-content/70">{{ txn.date }} &middot; {{ txn.account }}</div>
+                                </td>
+                                <td class="text-right {% if txn.amount >= 0 %}text-success{% else %}text-error{% endif %}">
+                                    {{ txn.amount|money }}
+                                </td>
+                            </tr>
+                            {% else %}
+                            <tr>
+                                <td colspan="2" class="text-center text-base-content/70">
+                                    No transactions yet
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Cash Flow Forecast -->
+    <div class="card bg-base-100 shadow">
+        <div class="card-body">
+            <div class="flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between">
+                <div>
+                    <h2 class="card-title">30-Day Cash Flow Forecast</h2>
+                    <p class="text-sm text-base-content/70">Based on {{ selected_forecast_account_name }} and recurring events.</p>
+                </div>
+                <div class="flex flex-col gap-2 sm:flex-row">
+                    <form method="post" action="/dashboard/forecast-account" class="flex gap-2">
+                        {# Come back to the same dashboard view (month, windows). #}
+                        {% for key, val in nav.keep.items() %}<input type="hidden" name="{{ key }}" value="{{ val }}">{% endfor %}
+                        {% if not nav.is_current %}<input type="hidden" name="period" value="{{ selected_period }}">{% endif %}
+                        <select aria-label="Forecast account" name="account_id" class="select select-bordered select-sm">
+                            <option value="">All liquid accounts</option>
+                            {% for account in forecast_accounts %}
+                            <option value="{{ account.id }}" {% if selected_forecast_account_id == account.id|string %}selected{% endif %}>{{ account.name }}</option>
+                            {% endfor %}
+                        </select>
+                        <button type="submit" class="btn btn-sm btn-outline">Apply</button>
+                    </form>
+                    <a href="/forecast{% if selected_forecast_account_id %}?account_id={{ selected_forecast_account_id }}{% endif %}" class="btn btn-sm btn-outline">Open Forecast</a>
+                </div>
+            </div>
+            <div class="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-3">
+                <div class="rounded-xl bg-base-200 p-3">
+                    <div class="text-xs uppercase tracking-wide text-base-content/60">Starting cash</div>
+                    <div class="text-xl font-semibold">{{ forecast.starting_balance|money }}</div>
+                    {% if forecast.balance_as_of < forecast.today %}<div class="text-xs text-base-content/60">As of {{ forecast.balance_as_of.strftime("%b %-d") }}</div>{% endif %}
+                </div>
+                <div class="rounded-xl bg-base-200 p-3">
+                    <div class="text-xs uppercase tracking-wide text-base-content/60">Lowest projected</div>
+                    <div class="text-xl font-semibold {% if forecast.lowest_balance < 0 %}text-error{% else %}text-success{% endif %}">{{ forecast.lowest_balance|money }}</div>
+                    <div class="text-xs text-base-content/60">{{ forecast.lowest_date.strftime("%b %-d") }}</div>
+                </div>
+                <div class="rounded-xl bg-base-200 p-3">
+                    <div class="text-xs uppercase tracking-wide text-base-content/60">30-day ending cash</div>
+                    <div class="text-xl font-semibold">{{ forecast.ending_balance|money }}</div>
+                </div>
+            </div>
+            {# The forecast page's notices, in short (follow-up to C-16). #}
+            {% if forecast.stale_accounts %}
+            <p class="mt-3 text-sm text-warning">Balance may be out of date for {{ forecast.stale_accounts|join(", ") }}.</p>
+            {% endif %}
+            {% if forecast.past_one_time_events %}
+            <p class="mt-1 text-sm text-warning">{{ forecast.past_one_time_events|length }} one-time event{% if forecast.past_one_time_events|length != 1 %}s{% endif %} past due and not counted. <a class="link" href="/forecast{% if selected_forecast_account_id %}?account_id={{ selected_forecast_account_id }}{% endif %}">Review</a></p>
+            {% endif %}
+            {% if not forecast.events %}
+            <p class="mt-3 text-sm text-base-content/70">Add recurring income and expenses to see projected cash flow.</p>
+            {% else %}
+            <p class="mt-3 text-sm text-base-content/70">{{ forecast.events|length }} scheduled occurrence{% if forecast.events|length != 1 %}s{% endif %} in the next 30 days.</p>
+            {% endif %}
+        </div>
+    </div>
+
+    <!-- Net Worth Chart -->
+    <div class="card bg-base-100 shadow">
+        <div class="card-body">
+            <div class="flex flex-wrap justify-between items-center gap-2 mb-4">
+                <h2 class="card-title">Net Worth Over Time</h2>
+                <div class="flex flex-wrap items-center gap-2">
+                    <form action="/" method="get">
+                        <input type="hidden" name="change_window" value="{{ change_window }}" />
+                        {% if not nav.is_current %}<input type="hidden" name="period" value="{{ selected_period }}" />{% endif %}
+                        <select aria-label="Net worth period"
+                            name="net_worth_window"
+                            class="select select-bordered select-sm"
+                            onchange="this.form.submit()"
+                        >
+                            {% for value, label in net_worth_window_options %}
+                            <option value="{{ value }}" {% if net_worth_window == value %}selected{% endif %}>{{ label }}</option>
+                            {% endfor %}
+                        </select>
+                    </form>
+                    <button
+                        class="btn btn-outline btn-sm"
+                        hx-post="/settings/snapshot-net-worth"
+                        hx-target="#snapshot-status"
+                        hx-swap="innerHTML"
+                    >
+                        <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 9a2 2 0 012-2h.93a2 2 0 001.664-.89l.812-1.22A2 2 0 0110.07 4h3.86a2 2 0 011.664.89l.812 1.22A2 2 0 0018.07 7H19a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2V9z" />
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 13a3 3 0 11-6 0 3 3 0 016 0z" />
+                        </svg>
+                        Take Snapshot
+                    </button>
+                </div>
+            </div>
+            <div id="snapshot-status" class="mb-4"></div>
+            {% if net_worth_history %}
+            <div class="h-64">
+                <canvas id="netWorthChart"></canvas>
+            </div>
+            {% else %}
+            <div class="text-center text-base-content/70 py-8">
+                <p>No net worth history yet. Click "Take Snapshot" to start tracking.</p>
+            </div>
+            {% endif %}
+        </div>
+    </div>
+
+    <dialog id="dashboard-drilldown-modal" class="modal">
+        <div class="modal-box w-11/12 max-w-5xl">
+            <form method="dialog">
+                <button class="btn btn-sm btn-circle btn-ghost absolute right-2 top-2" aria-label="Close">✕</button>
+            </form>
+            <div id="dashboard-drilldown-content" data-modal-content="dashboard-drilldown-modal">
+                <div class="py-8 text-center text-base-content/60">Select Income, Spending, Savings/Investments, or Contributions to view details.</div>
+            </div>
+        </div>
+        <form method="dialog" class="modal-backdrop">
+            <button>close</button>
+        </form>
+    </dialog>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ static_url('js/sparkline.js') }}"></script>
+<script>
+document.querySelectorAll('.sparkline').forEach(Sparkline.renderSparkline);
+
+// The drilldown dialog opens from drilldown-modal.js (UI-32).
+
+// Liquidity Pie Chart
+const liquidityCtx = document.getElementById('liquidityChart');
+if (liquidityCtx) {
+    new Chart(liquidityCtx.getContext('2d'), {
+        type: 'doughnut',
+        data: {
+            labels: ['Liquid', 'Non-Liquid'],
+            datasets: [{
+                data: [{{ asset_breakdown.liquid.total }}, {{ asset_breakdown.non_liquid.total }}],
+                backgroundColor: [LanternColors.good, LanternColors.accent],
+            }]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: {
+                legend: { display: false }
+            }
+        }
+    });
+}
+
+// Asset Allocation Pie Chart (mutually exclusive categories)
+const allocationCtx = document.getElementById('allocationChart');
+if (allocationCtx) {
+    new Chart(allocationCtx.getContext('2d'), {
+        type: 'doughnut',
+        data: {
+            labels: [
+                'Liquid (Non-Retirement)',
+                'Retirement',
+                'Real Estate',
+                'Other Non-Liquid'
+            ],
+            datasets: [{
+                data: [
+                    {{ asset_breakdown.liquid_non_retirement }},
+                    {{ asset_breakdown.retirement.total }},
+                    {{ asset_breakdown.real_estate_equity }},
+                    {{ asset_breakdown.other_non_liquid }}
+                ],
+                backgroundColor: [LanternColors.good, LanternColors.primary, LanternColors.accent, LanternColors.neutral],
+            }]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: {
+                legend: {
+                    position: 'right',
+                    labels: { boxWidth: 12, font: { size: 10 } }
+                }
+            }
+        }
+    });
+}
+
+// Category Pie Chart
+{% if monthly.categories %}
+const categoryCtx = document.getElementById('categoryChart').getContext('2d');
+new Chart(categoryCtx, {
+    type: 'doughnut',
+    data: {
+        labels: [{% for cat in monthly.categories %}{{ cat.name|tojson }}{% if not loop.last %}, {% endif %}{% endfor %}],
+        datasets: [{
+            data: [{% for cat in monthly.categories %}{{ cat.amount }}{% if not loop.last %}, {% endif %}{% endfor %}],
+            backgroundColor: [{% for cat in monthly.categories %}{{ cat.color|tojson }}{% if not loop.last %}, {% endif %}{% endfor %}],
+        }]
+    },
+    options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        plugins: {
+            legend: {
+                position: 'right',
+            }
+        }
+    }
+});
+{% endif %}
+
+// Net Worth Line Chart
+{% if net_worth_history %}
+const nwCtx = document.getElementById('netWorthChart').getContext('2d');
+new Chart(nwCtx, {
+    type: 'line',
+    data: {
+        datasets: [
+            {
+                label: 'Net Worth',
+                data: [{% for point in net_worth_history %}{ x: '{{ point.full_date }}', y: {{ point.net_worth }} }{% if not loop.last %}, {% endif %}{% endfor %}],
+                borderColor: LanternColors.primary,
+                backgroundColor: LanternColors.fill(LanternColors.primary, 0.12),
+                fill: true,
+                tension: 0.3,
+            },
+            {
+                label: 'Assets',
+                data: [{% for point in net_worth_history %}{ x: '{{ point.full_date }}', y: {{ point.total_assets }} }{% if not loop.last %}, {% endif %}{% endfor %}],
+                borderColor: LanternColors.good,
+                borderDash: [5, 5],
+                fill: false,
+                tension: 0.3,
+            },
+            {
+                label: 'Liabilities',
+                data: [{% for point in net_worth_history %}{ x: '{{ point.full_date }}', y: {{ point.total_liabilities }} }{% if not loop.last %}, {% endif %}{% endfor %}],
+                borderColor: LanternColors.bad,
+                borderDash: [5, 5],
+                fill: false,
+                tension: 0.3,
+            }
+        ]
+    },
+    options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        plugins: {
+            legend: {
+                position: 'top',
+            }
+        },
+        scales: {
+            x: {
+                type: 'time',
+                time: {
+                    // No forced unit: Chart.js picks days, months or years to fit
+                    // the range, so a multi-year range shows its years (UI-27).
+                    tooltipFormat: 'MMM d, yyyy',
+                },
+                ticks: {
+                    maxRotation: 0,
+                    autoSkip: true,
+                }
+            },
+            y: {
+                beginAtZero: false,
+                ticks: {
+                    callback: function(value) {
+                        return '$' + value.toLocaleString();
+                    }
+                }
+            }
+        }
+    }
+});
+{% endif %}
+
+// Asset Class Pie Chart
+{% if asset_class_breakdown.breakdown %}
+const assetClassCtx = document.getElementById('assetClassChart');
+if (assetClassCtx) {
+    new Chart(assetClassCtx.getContext('2d'), {
+        type: 'doughnut',
+        data: {
+            labels: [{% for item in asset_class_breakdown.breakdown %}{{ item.display_name|tojson }}{% if not loop.last %}, {% endif %}{% endfor %}],
+            datasets: [{
+                data: [{% for item in asset_class_breakdown.breakdown %}{{ item.amount }}{% if not loop.last %}, {% endif %}{% endfor %}],
+                backgroundColor: [{% for item in asset_class_breakdown.breakdown %}{{ item.color|tojson }}{% if not loop.last %}, {% endif %}{% endfor %}],
+            }]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: {
+                legend: {
+                    position: 'right',
+                    labels: { boxWidth: 12, font: { size: 11 } }
+                }
+            }
+        }
+    });
+}
+{% endif %}
+
+// Savings & Investments Contribution Trend Chart
+{% if savings_investments_history.series %}
+const investCtx = document.getElementById('investmentChart');
+if (investCtx) {
+    const investmentChart = new Chart(investCtx.getContext('2d'), {
+        type: 'bar',
+        data: {
+            labels: {{ savings_investments_history.labels|tojson }},
+            datasets: [
+                {% for series in savings_investments_history.series %}
+                {
+                    label: {{ series.name|tojson }},
+                    data: [{% for value in series.data %}{{ value }}{% if not loop.last %}, {% endif %}{% endfor %}],
+                    backgroundColor: {{ series.color|tojson }},
+                    borderRadius: 4,
+                    stack: 'flows',
+                }{% if not loop.last %},{% endif %}
+                {% endfor %},
+                {
+                    type: 'line',
+                    label: 'Total Contributions',
+                    data: [{% for value in savings_investments_history.total_series %}{{ value }}{% if not loop.last %}, {% endif %}{% endfor %}],
+                    borderColor: LanternColors.primary,
+                    backgroundColor: LanternColors.fill(LanternColors.primary, 0.15),
+                    borderWidth: 2,
+                    pointRadius: 2,
+                    pointHoverRadius: 4,
+                    tension: 0.25,
+                    yAxisID: 'y',
+                }
+            ]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: {
+                legend: { display: false },
+                tooltip: {
+                    callbacks: {
+                        label: function(context) {
+                            const value = Number(context.parsed.y || 0);
+                            const prefix = value > 0 ? '+' : '';
+                            return `${context.dataset.label}: ${prefix}$${value.toLocaleString()}`;
+                        }
+                    }
+                }
+            },
+            scales: {
+                x: {
+                    stacked: true,
+                },
+                y: {
+                    beginAtZero: true,
+                    stacked: true,
+                    ticks: {
+                        callback: function(value) {
+                            return '$' + value.toLocaleString();
+                        }
+                    }
+                }
+            }
+        }
+    });
+
+    document.querySelectorAll('.savings-series-toggle').forEach((checkbox) => {
+        checkbox.addEventListener('change', () => {
+            const datasetIndex = Number(checkbox.dataset.seriesIndex);
+            investmentChart.setDatasetVisibility(datasetIndex, checkbox.checked);
+            investmentChart.update();
+        });
+    });
+}
+{% endif %}
+</script>
+{% endblock %}

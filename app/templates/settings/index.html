@@ -1,0 +1,200 @@
+{% extends "base.html" %}
+
+{% block title %}Settings - {{ app_name }}{% endblock %}
+
+{% block content %}
+<div class="space-y-6">
+    <div>
+        <h1 class="text-2xl font-bold">Settings</h1>
+        <p class="text-base-content/70">Configure {{ app_name }}</p>
+    </div>
+
+    <!-- SimpleFIN Connection -->
+    <div class="card bg-base-100 shadow">
+        <div class="card-body">
+            <h2 class="card-title">SimpleFIN Connection</h2>
+            <p class="text-base-content/70">
+                SimpleFIN Bridge connects to your banks and investment accounts to automatically sync transactions and balances.
+            </p>
+
+            {% if simplefin_configured %}
+            <div class="alert alert-success">
+                <svg xmlns="http://www.w3.org/2000/svg" class="stroke-current shrink-0 h-6 w-6" fill="none" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
+                </svg>
+                <span>SimpleFIN is connected and ready to sync.</span>
+            </div>
+
+            <div class="flex gap-4">
+                <button
+                    class="btn btn-primary"
+                    hx-post="/settings/sync"
+                    hx-disabled-elt="this"
+                    hx-target="#sync-result"
+                    hx-swap="innerHTML"
+                    hx-indicator="#sync-indicator"
+                >
+                    <span id="sync-indicator" class="loading loading-spinner loading-sm htmx-indicator"></span>
+                    Sync Now
+                </button>
+                <form action="/settings/simplefin/disconnect" method="POST" onsubmit="return confirm('Disconnect SimpleFIN? Syncing stops until you set it up again with a new token. Your accounts and transactions stay.');">
+                    <button type="submit" class="btn btn-outline btn-error">Disconnect</button>
+                </form>
+            </div>
+
+            <div id="sync-result"></div>
+
+            {% if last_sync %}
+            <p class="text-sm text-base-content/70">Last successful sync: {{ last_sync }}</p>
+            {% endif %}
+            {% if last_sync_transfers %}
+            <p class="text-sm text-base-content/70">
+                The last sync marked {{ last_sync_transfers }} new transaction{{ "s" if last_sync_transfers != 1 }} as
+                transfer{{ "s" if last_sync_transfers != 1 }}, which are left out of totals.
+                <a href="/transactions?transfer=only" class="link">Review transfers</a>
+            </p>
+            {% endif %}
+            {% if last_sync_error %}
+            <div class="alert alert-warning mt-2">
+                <span class="text-sm"><strong>Last sync error:</strong> {{ last_sync_error }}</span>
+            </div>
+            {% endif %}
+            {% else %}
+            <div class="alert alert-info">
+                <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" class="stroke-current shrink-0 w-6 h-6">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path>
+                </svg>
+                <span>SimpleFIN is not configured. Set it up to automatically sync your financial data.</span>
+            </div>
+
+            <a href="/settings/simplefin/setup" class="btn btn-primary">
+                Set Up SimpleFIN
+            </a>
+            {% endif %}
+        </div>
+    </div>
+
+    <!-- Time zone (ROADMAP C-9) -->
+    <div class="card bg-base-100 shadow">
+        <div class="card-body">
+            <h2 class="card-title">Time Zone</h2>
+            <p class="text-sm text-base-content/70">
+                Decides what &ldquo;today&rdquo; is (month-to-date totals, the daily net-worth snapshot) and
+                which date a bank transaction gets. Changing it affects new activity only; dates already
+                stored are kept.
+                {% if not app_timezone %}Not set: the server&rsquo;s clock (UTC) is used.{% endif %}
+            </p>
+            <form hx-post="/settings/timezone" hx-swap="none" hx-disabled-elt="find button[type='submit']" hx-disinherit="hx-disabled-elt" class="flex flex-col sm:flex-row sm:items-end gap-3 mt-2">
+                <div class="form-control w-full sm:max-w-xs">
+                    <label class="label" for="timezone-select"><span class="label-text">Time zone</span></label>
+                    <select id="timezone-select" name="timezone" class="select select-bordered w-full" required>
+                        {% if not app_timezone %}<option value="" selected disabled>Choose your time zone</option>{% else %}<option value="__unset__">Not set (use the server&rsquo;s clock; UTC in Docker)</option>{% endif %}
+                        {% for zone in timezone_choices %}
+                        <option value="{{ zone }}" {% if zone == app_timezone %}selected{% endif %}>{{ zone }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <button type="submit" class="btn btn-primary">Save</button>
+            </form>
+            {% if app_timezone %}
+            <p class="text-sm text-base-content/70 mt-2">Local time now: {{ local_now.strftime("%Y-%m-%d %H:%M") }}</p>
+            {% endif %}
+        </div>
+    </div>
+
+    <!-- System status (ENG-5) -->
+    <div class="card bg-base-100 shadow">
+        <div class="card-body">
+            <h2 class="card-title">System status</h2>
+            <p class="text-sm text-base-content/70">The daily jobs run once a day after {{ "%02d:00"|format(daily_jobs_hour) }} local time: bank sync, then prices, then the net-worth snapshot. <code>/health/jobs</code> reports the same for monitoring.</p>
+            <div class="overflow-x-auto">
+                <table class="table table-sm">
+                    <thead><tr><th>Job</th><th>Status</th><th>Last success</th><th>Last failure</th></tr></thead>
+                    <tbody>
+                        {% for job in job_statuses %}
+                        <tr>
+                            <td>{{ job.label }}</td>
+                            <td>
+                                {% if not job.applicable %}<span class="badge badge-ghost badge-sm">Not set up</span>
+                                {% elif job.stale %}<span class="badge badge-error badge-sm">{% if job.last_success %}Overdue{% else %}No run yet{% endif %}</span>
+                                {% elif job.failing %}<span class="badge badge-warning badge-sm">Last run failed</span>
+                                {% else %}<span class="badge badge-success badge-sm">OK</span>{% endif %}
+                            </td>
+                            <td>{{ job.last_success|local_time if job.last_success else "Never" }}</td>
+                            <td>{% if job.last_failure %}{{ job.last_failure|local_time }}{% if job.last_error %}<div class="text-xs text-base-content/70 max-w-md truncate" title="{{ job.last_error }}">{{ job.last_error }}</div>{% endif %}{% else %}&mdash;{% endif %}</td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <!-- Data Management -->
+    <div class="card bg-base-100 shadow">
+        <div class="card-body">
+            <h2 class="card-title">Data Management</h2>
+
+            <div class="flex flex-wrap gap-4 mb-4">
+                <a href="/reports/export/transactions" class="btn btn-outline">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
+                    </svg>
+                    Export Transactions (CSV)
+                </a>
+                {# ENG-7 #}
+                <a href="/settings/export" class="btn btn-outline" title="Every table as JSON and CSV, the receipt PDFs, and a manifest (the SimpleFIN credential is left out)">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden="true">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
+                    </svg>
+                    Export Everything (ZIP)
+                </a>
+                <button
+                    class="btn btn-outline"
+                    hx-post="/settings/run-scheduled-jobs"
+                    hx-target="#jobs-queued-result"
+                    hx-swap="innerHTML"
+                    hx-disabled-elt="this"
+                >
+                    Run Scheduled Jobs Now
+                </button>
+            </div>
+            <div id="jobs-queued-result" class="mb-2"></div>
+
+            <div class="divider my-2"></div>
+            <h3 class="font-semibold">Import Historical Net Worth</h3>
+            <p class="text-sm text-base-content/70 mb-3">
+                Upload a CSV with columns for <code>date</code> plus at least two of: <code>total_assets</code>, <code>total_liabilities</code>/<code>total_debt</code>, <code>net_worth</code>. Optional: <code>total_retirement_balance</code>.
+            </p>
+            <form
+                hx-post="/settings/import-history"
+                hx-encoding="multipart/form-data"
+                hx-target="#import-history-result"
+                hx-swap="innerHTML"
+                hx-disabled-elt="find button[type='submit']" hx-disinherit="hx-disabled-elt"
+                class="flex flex-col sm:flex-row sm:items-end gap-3"
+            >
+                <div class="form-control w-full sm:max-w-md">
+                    <label class="label">
+                        <span class="label-text">CSV file</span>
+                    </label>
+                    <input aria-label="CSV file" type="file" name="file" accept=".csv,text/csv" class="file-input file-input-bordered w-full" required />
+                </div>
+                <button type="submit" class="btn btn-primary">Import History</button>
+            </form>
+            <div id="import-history-result" class="mt-3"></div>
+        </div>
+    </div>
+
+    <!-- About -->
+    <div class="card bg-base-100 shadow">
+        <div class="card-body">
+            <h2 class="card-title">About</h2>
+            <p class="text-base-content/70">
+                {{ app_name }} is a self-hosted personal finance app for your household: net worth, transactions, budgets, investments, rental properties and cash-flow forecasts, on your own server.
+            </p>
+            <p class="text-sm text-base-content/50">Version {{ app_version }}{% if app_build != "dev" %} (build {{ app_build }}){% endif %}</p>
+        </div>
+    </div>
+</div>
+{% endblock %}

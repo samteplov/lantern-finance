@@ -1,0 +1,182 @@
+{% extends "base.html" %}
+
+{% block title %}Categories - {{ app_name }}{% endblock %}
+
+{% block content %}
+<div class="space-y-6">
+    <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+        <div>
+            <h1 class="text-2xl font-bold">Categories</h1>
+            <p class="text-base-content/70">Organize your transactions</p>
+        </div>
+        <div class="flex gap-2">
+            <button
+                class="btn btn-outline btn-sm"
+                hx-post="/categories/recategorize-all"
+                hx-disabled-elt="this"
+                hx-indicator="#recategorize-spinner"
+                hx-confirm="Re-apply every rule to all transactions? Transactions you categorized by hand are left alone."
+                hx-target="#recategorize-status"
+                hx-swap="innerHTML"
+            >
+                <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+                </svg>
+                Re-apply Rules
+                <span id="recategorize-spinner" class="loading loading-spinner loading-xs htmx-indicator"></span>
+            </button>
+            <button
+                class="btn btn-primary"
+                hx-get="/categories/new"
+                hx-target="#category-modal-content"
+                hx-swap="innerHTML"
+                onclick="document.getElementById('category-modal').showModal()"
+            >
+                <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4" />
+                </svg>
+                Add Category
+            </button>
+        </div>
+    </div>
+
+    <div id="recategorize-status"></div>
+
+    <div class="card bg-base-100 shadow">
+        <div class="card-body">
+            <div class="overflow-x-auto">
+                <table class="table">
+                    <thead>
+                        <tr>
+                            <th>Category</th>
+                            <th>Match Rules</th>
+                            <th>Summary Rules</th>
+                            <th class="text-right">Transactions</th>
+                            <th></th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for category in categories %}
+                        <tr>
+                            <td>
+                                <div class="flex items-center gap-3">
+                                    <div class="w-4 h-4 rounded" style="background-color: {{ category.color }};"></div>
+                                    <span class="font-medium">{{ category.name }}</span>
+                                </div>
+                            </td>
+                            <td>
+                                <div class="flex items-center gap-2">
+                                    <span id="rule-count-{{ category.id }}" class="badge badge-ghost badge-sm">{{ category.rule_count }} rule{{ 's' if category.rule_count != 1 else '' }}</span>
+                                    <button
+                                        class="btn btn-ghost btn-xs"
+                                        hx-get="/categories/{{ category.id }}/rules"
+                                        hx-target="#rules-modal-content"
+                                        hx-swap="innerHTML"
+                                        onclick="document.getElementById('rules-modal').showModal()"
+                                    >
+                                        Manage
+                                    </button>
+                                </div>
+                            </td>
+                            <td>
+                                <div class="flex flex-wrap gap-1">
+                                    {% if category.include_in_income %}
+                                    <span class="badge badge-success badge-sm badge-outline">Income</span>
+                                    {% else %}
+                                    <span class="badge badge-ghost badge-sm">No Income</span>
+                                    {% endif %}
+                                    {% if category.include_in_spending %}
+                                    <span class="badge badge-error badge-sm badge-outline">Spending</span>
+                                    {% else %}
+                                    <span class="badge badge-ghost badge-sm">No Spending</span>
+                                    {% endif %}
+                                    {% if category.investment_flow_type == 'contribution' %}
+                                    <span class="badge badge-success badge-sm">Inv Contrib</span>
+                                    {% elif category.investment_flow_type == 'employer_match' %}
+                                    <span class="badge badge-info badge-sm">Employer Match</span>
+                                    {% elif category.investment_flow_type == 'withdrawal' %}
+                                    <span class="badge badge-warning badge-sm">Inv Withdrawal</span>
+                                    {% endif %}
+                                    {% if category.include_in_real_estate_income %}
+                                    <span class="badge badge-success badge-sm">RE Income</span>
+                                    {% endif %}
+                                    {% if category.include_in_real_estate_expense %}
+                                    <span class="badge badge-error badge-sm">RE Expense</span>
+                                    {% endif %}
+                                    {# C-13: flags the totals can't honor; saving the category asks you to fix them. #}
+                                    {% for warning in category.flag_warnings %}
+                                    <span class="badge badge-warning badge-sm" title="{{ warning }}">⚠ Check flags</span>
+                                    {% endfor %}
+                                </div>
+                                {% for warning in category.flag_warnings %}
+                                <div class="text-xs text-warning mt-1">{{ warning }}</div>
+                                {% endfor %}
+                                {% if category.rollup_note %}<div class="text-xs text-base-content/70 mt-1">{{ category.rollup_note }}</div>{% endif %}
+                            </td>
+                            <td class="text-right">
+                                {# UI-35 #}
+                                {% if category.transaction_count %}<a class="link link-hover" href="/transactions?category_id={{ category.id }}" title="Show these transactions">{{ category.transaction_count }}</a>{% else %}0{% endif %}
+                            </td>
+                            <td>
+                                <div class="flex gap-2 justify-end">
+                                    <button
+                                        class="btn btn-ghost btn-xs"
+                                        hx-get="/categories/{{ category.id }}/edit"
+                                        hx-target="#category-modal-content"
+                                        hx-swap="innerHTML"
+                                        onclick="document.getElementById('category-modal').showModal()"
+                                    >
+                                        Edit
+                                    </button>
+                                    {# UI-18: a dialog says what goes and where the transactions go. #}
+                                    <button
+                                        class="btn btn-ghost btn-xs text-error"
+                                        hx-get="/categories/{{ category.id }}/delete"
+                                        hx-target="#category-modal-content"
+                                        hx-swap="innerHTML"
+                                        onclick="document.getElementById('category-modal').showModal()"
+                                        aria-label="Delete {{ category.name }}"
+                                    >
+                                        Delete
+                                    </button>
+                                </div>
+                            </td>
+                        </tr>
+                        {% else %}
+                        <tr>
+                            <td colspan="5" class="text-center text-base-content/70">
+                                No categories. Create your first category to start organizing transactions.
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Category Modal -->
+<dialog id="category-modal" class="modal">
+    <div class="modal-box" id="category-modal-content" data-modal-content="category-modal">
+        Loading...
+    </div>
+    <form method="dialog" class="modal-backdrop">
+        <button>close</button>
+    </form>
+</dialog>
+
+<!-- Match Rules Modal -->
+<dialog id="rules-modal" class="modal">
+    <div class="modal-box max-w-2xl" id="rules-modal-content" data-modal-content="rules-modal">
+        Loading...
+    </div>
+    <form method="dialog" class="modal-backdrop">
+        <button>close</button>
+    </form>
+</dialog>
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ static_url('js/category-form.js') }}"></script>
+{% endblock %}

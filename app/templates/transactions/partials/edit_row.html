@@ -1,0 +1,54 @@
+<tr id="txn-{{ transaction.id }}" class="bg-base-200">
+    <td colspan="7">
+        <form
+            hx-put="/transactions/{{ transaction.id }}"
+            hx-target="#txn-{{ transaction.id }}"
+            hx-swap="outerHTML"
+            class="flex flex-wrap items-center gap-4 p-2"
+        >
+            {# UI-16: description and a note for every row; date and amount only for
+               manual entries (a synced row's are the bank's). #}
+            <div class="flex-1 min-w-[14rem] space-y-1">
+                <input aria-label="Description" name="description" value="{{ transaction.display_description }}" maxlength="500"
+                       placeholder="{{ transaction.description }}"
+                       class="input input-bordered input-sm w-full" title="Bank's description: {{ transaction.description }}. Clear to use it again." />
+                <input aria-label="Note" name="notes" value="{{ transaction.notes or '' }}" maxlength="2000" placeholder="Add a note"
+                       class="input input-bordered input-sm w-full" />
+                {% if transaction.simplefin_id is none %}
+                <div class="flex gap-2">
+                    <input aria-label="Date" type="date" name="date" value="{{ transaction.date }}" required class="input input-bordered input-sm" />
+                    <input aria-label="Amount (negative for money out)" type="number" step="0.01" name="amount" value="{{ transaction.amount }}" required class="input input-bordered input-sm w-32" />
+                </div>
+                {% else %}
+                <div class="text-sm text-base-content/70">{{ transaction.date }} · {{ transaction.amount|money }}</div>
+                {% endif %}
+            </div>
+            <div class="form-control">
+                <select aria-label="Category" name="category_id" class="select select-bordered select-sm">
+                    <option value="">Uncategorized</option>
+                    {% for category in categories %}
+                    <option value="{{ category.id }}" {% if transaction.category_id and transaction.category_id|string == category.id|string %}selected{% endif %}>
+                        {{ category.name }}
+                    </option>
+                    {% endfor %}
+                </select>
+            </div>
+            <label class="cursor-pointer flex items-center gap-2">
+                <input type="checkbox" name="is_transfer" value="true" {% if transaction.is_transfer %}checked{% endif %} class="checkbox checkbox-sm" />
+                <span class="text-sm">Transfer</span>
+            </label>
+            <div class="flex gap-2">
+                <button type="submit" class="btn btn-primary btn-sm">Save</button>
+                <button
+                    type="button"
+                    class="btn btn-ghost btn-sm"
+                    hx-get="/transactions/{{ transaction.id }}/row"
+                    hx-target="#txn-{{ transaction.id }}"
+                    hx-swap="outerHTML"
+                >
+                    Cancel
+                </button>
+            </div>
+        </form>
+    </td>
+</tr>

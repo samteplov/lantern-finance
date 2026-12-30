@@ -1,0 +1,32 @@
+{# Cash-flow Sankey card. Expects `sankey` (from build_cash_flow_sankey),
+   `sankey_note` (explanatory text), and `sankey_empty` (empty-state text). #}
+<div class="card bg-base-100 shadow">
+    <div class="card-body">
+        <div class="flex flex-col sm:flex-row sm:items-baseline sm:justify-between gap-1">
+            <h2 class="card-title">Cash Flow</h2>
+            {% if sankey.nodes %}
+            <p class="text-sm text-base-content/70">
+                {% if sankey.shortfall|float > 0 %}
+                Spent {{ (sankey.shortfall|float)|money }} more than earned
+                {% else %}
+                {{ (sankey.surplus|float)|money }} left over
+                {% endif %}
+            </p>
+            {% endif %}
+        </div>
+        {% if sankey.nodes %}
+        <div id="cash-flow-sankey" class="overflow-x-auto text-base-content" data-testid="cash-flow-sankey"></div>
+        <p class="text-xs text-base-content/60">{{ sankey_note }}</p>
+        <script type="application/json" id="cash-flow-sankey-data">{{ sankey|tojson }}</script>
+        <script src="{{ static_url('js/cash-flow-sankey.js') }}"></script>
+        <script>
+        FinanceSankey.mount(
+            document.getElementById('cash-flow-sankey'),
+            JSON.parse(document.getElementById('cash-flow-sankey-data').textContent)
+        );
+        </script>
+        {% else %}
+        <div class="flex items-center justify-center h-32 text-base-content/50">{{ sankey_empty }}</div>
+        {% endif %}
+    </div>
+</div>

@@ -1,0 +1,154 @@
+{% extends "base.html" %}
+
+{% block title %}Monthly Comparison - {{ app_name }}{% endblock %}
+
+{% block content %}
+<div class="space-y-6">
+    <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+        <div>
+            <h1 class="text-2xl font-bold">Monthly Comparison</h1>
+            <p class="text-base-content/70">Month-to-month view of income, spending, contributions, and category-level changes.</p>
+        </div>
+        <form action="/reports/monthly-comparison" method="get" class="flex items-center gap-2">
+            <label class="text-sm text-base-content/70">Months</label>
+            <select aria-label="Months" name="months" class="select select-bordered select-sm" onchange="this.form.submit()">
+                <option value="6" {% if selected_month_count == 6 %}selected{% endif %}>6</option>
+                <option value="12" {% if selected_month_count == 12 %}selected{% endif %}>12</option>
+                <option value="18" {% if selected_month_count == 18 %}selected{% endif %}>18</option>
+                <option value="24" {% if selected_month_count == 24 %}selected{% endif %}>24</option>
+            </select>
+            <a href="/reports" class="btn btn-ghost btn-sm">Back to Reports</a>
+        </form>
+    </div>
+
+    <div class="card bg-base-100 shadow">
+        <div class="card-body">
+            <h2 class="card-title">Monthly Summary</h2>
+            <div class="overflow-x-auto">
+                <table class="table table-sm">
+                    <thead>
+                        <tr>
+                            <th class="sticky left-0 bg-base-100 z-10">Metric</th>
+                            {% for month in matrix.months %}
+                            <th class="text-right whitespace-nowrap">{{ month.label }}{% if month.is_current %} <span class="badge badge-ghost badge-sm" title="Month to date: this month isn't over, so it isn't in Avg or MoM Delta">MTD</span>{% endif %}</th>
+                            {% endfor %}
+                            <th class="text-right" title="Average of the completed months (not the current month)">Avg</th>
+                            <th class="text-right" title="Last completed month compared with the month before">MoM Delta</th>
+                            <th class="text-right" title="Sum of every month shown, including the current month">Total</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for row in matrix.summary_rows %}
+                        <tr>
+                            <td class="sticky left-0 bg-base-100 z-10 font-medium">{{ row.label }}</td>
+                            {% for month in matrix.months %}
+                            {% set value = row["values"][loop.index0] %}
+                            <td class="text-right">
+                                <button
+                                    class="hover:underline {% if row['key'] == 'income' or row['key'] == 'contributions' or row['key'] == 'rental_income' %}text-success{% elif row['key'] == 'employer_contributions' %}text-info{% elif row['key'] == 'spending' or row['key'] == 'rental_expense' %}text-error{% elif value >= 0 %}text-success{% else %}text-error{% endif %}"
+                                    hx-get="/reports/monthly-comparison/drilldown?year={{ month.year }}&month={{ month.month }}&section={{ row['drilldown_section'] if row['drilldown_section'] else 'income' }}{% if row['drilldown_bucket'] %}&bucket={{ row['drilldown_bucket'] }}{% endif %}"
+                                    hx-target="#comparison-drilldown-content"
+                                    hx-swap="innerHTML"
+                                    {% if not row['drilldown_section'] %}disabled title="Net drilldown not available; use Income/Spending/Contributions rows"{% endif %}
+                                >
+                                    {{ value|money(0) }}
+                                </button>
+                            </td>
+                            {% endfor %}
+                            <td class="text-right">{{ row.avg|money(0) }}</td>
+                            {# UI-7: more spending is bad, so a rise there is red. #}
+                            {% set rise_is_bad = row['key'] in ('spending', 'rental_expense') %}
+                            {% set delta = row.delta|round(0) + 0 %}
+                            <td class="text-right {% if delta == 0 %}text-base-content/70{% elif (delta > 0) != rise_is_bad %}text-success{% else %}text-error{% endif %}">
+                                {{ delta|money(0, sign=True) }}
+                            </td>
+                            <td class="text-right font-semibold">{{ row.total|money(0) }}</td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    {% for section in matrix.sections %}
+    <div class="card bg-base-100 shadow">
+        <div class="card-body">
+            <h2 class="card-title">{{ section.label }}</h2>
+            <div class="overflow-x-auto">
+                <table class="table table-sm">
+                    <thead>
+                        <tr>
+                            <th class="sticky left-0 bg-base-100 z-10">Category</th>
+                            {% for month in matrix.months %}
+                            <th class="text-right whitespace-nowrap">{{ month.label }}{% if month.is_current %} <span class="badge badge-ghost badge-sm" title="Month to date: this month isn't over, so it isn't in Avg or MoM Delta">MTD</span>{% endif %}</th>
+                            {% endfor %}
+                            <th class="text-right" title="Average of the completed months (not the current month)">Avg</th>
+                            <th class="text-right" title="Last completed month compared with the month before">MoM Delta</th>
+                            <th class="text-right" title="Sum of every month shown, including the current month">Total</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for parent in section.rows %}
+                        {# C-18: a parent's row includes its subcategories, listed under it. #}
+                        {% for row in [parent] + (parent.children or []) %}
+                        <tr{% if not loop.first %} class="text-sm"{% endif %}>
+                            <td class="sticky left-0 bg-base-100 z-10">{% if loop.first %}{{ row.category_name }}{% if parent.children %} <span class="text-xs text-base-content/60">(with subcategories)</span>{% endif %}{% else %}<span class="pl-4 text-base-content/70">&#8627; {{ row.category_name }}</span>{% endif %}</td>
+                            {% for month in matrix.months %}
+                            {% set value = row["values"][loop.index0] %}
+                            <td class="text-right">
+                                <button
+                                    class="hover:underline {% if section['key'] == 'spending' or section['key'] == 'rental_expense' %}text-error{% else %}text-success{% endif %}"
+                                    hx-get="/reports/monthly-comparison/drilldown?year={{ month.year }}&month={{ month.month }}&section={{ section['key'] }}{% if section['key'] == 'contributions' and row.bucket %}&bucket={{ row.bucket }}{% elif row.category_id %}&category_id={{ row.category_id }}{% endif %}"
+                                    hx-target="#comparison-drilldown-content"
+                                    hx-swap="innerHTML"
+                                >
+                                    {{ value|money(0) }}
+                                </button>
+                            </td>
+                            {% endfor %}
+                            <td class="text-right">{{ row.avg|money(0) }}</td>
+                            {# UI-7: more spending is bad, so a rise there is red. #}
+                            {% set rise_is_bad = section['key'] in ('spending', 'rental_expense') %}
+                            {% set delta = row.delta|round(0) + 0 %}
+                            <td class="text-right {% if delta == 0 %}text-base-content/70{% elif (delta > 0) != rise_is_bad %}text-success{% else %}text-error{% endif %}">
+                                {{ delta|money(0, sign=True) }}
+                            </td>
+                            <td class="text-right font-semibold">{{ row.total|money(0) }}</td>
+                        </tr>
+                        {% endfor %}
+                        {% else %}
+                        <tr>
+                            <td colspan="{{ matrix.months|length + 4 }}" class="text-center text-base-content/60">
+                                No data available for this section.
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+    {% endfor %}
+
+    <dialog id="comparison-drilldown-modal" class="modal">
+        <div class="modal-box w-11/12 max-w-5xl">
+            <form method="dialog">
+                <button class="btn btn-sm btn-circle btn-ghost absolute right-2 top-2" aria-label="Close">✕</button>
+            </form>
+            <div id="comparison-drilldown-content" data-modal-content="comparison-drilldown-modal">
+                <div class="py-8 text-center text-base-content/60">Click any month value to view included transactions.</div>
+            </div>
+        </div>
+        <form method="dialog" class="modal-backdrop">
+            <button>close</button>
+        </form>
+    </dialog>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+// The drilldown dialog opens from drilldown-modal.js (UI-32).
+</script>
+{% endblock %}

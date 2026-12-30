@@ -1,0 +1,35 @@
+<div class="card bg-base-100 shadow">
+    <div class="card-body">
+        <div class="flex items-center justify-between gap-2">
+            <h2 class="card-title">Data Quality Snapshot</h2>
+            <span class="badge badge-outline badge-sm">Operational</span>
+        </div>
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+            <div class="rounded-lg border border-base-300 p-3">
+                <div class="text-xs text-base-content/70">Unpriced Holdings</div>
+                <div class="text-xl font-semibold {% if quality_summary.unpriced_holdings == 0 %}text-success{% else %}text-warning{% endif %}">
+                    {{ quality_summary.unpriced_holdings }}
+                </div>
+                <div class="text-xs text-base-content/60">Missing latest market price</div>
+            </div>
+            <div class="rounded-lg border border-base-300 p-3">
+                <div class="text-xs text-base-content/70">Stale Prices (&gt;{{ STALE_PRICE_HOURS }}h)</div>
+                <div class="text-xl font-semibold {% if quality_summary.stale_priced_holdings == 0 %}text-success{% else %}text-warning{% endif %}">
+                    {{ quality_summary.stale_priced_holdings }}
+                </div>
+                <div class="text-xs text-base-content/60">May impact current valuation</div>
+            </div>
+            <div class="rounded-lg border border-base-300 p-3">
+                <div class="text-xs text-base-content/70">Largest Balance Delta</div>
+                {% if quality_summary.largest_delta %}
+                <div class="text-sm font-semibold truncate" title="{{ quality_summary.largest_delta.name }}">{{ quality_summary.largest_delta.name }}</div>
+                <div class="text-lg font-semibold {% if quality_summary.largest_delta.delta >= 0 %}text-success{% else %}text-error{% endif %}">
+                    {{ quality_summary.largest_delta.delta|money(sign=True) }}
+                </div>
+                {% else %}
+                <div class="text-base-content/60">No account balance deltas available.</div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>

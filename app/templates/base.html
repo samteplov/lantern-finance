@@ -1,0 +1,250 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}{{ app_name }}{% endblock %}</title>
+    {% include "partials/favicon.html" %}
+    <script src="{{ static_url('js/theme.js') }}"></script>
+    <script src="{{ static_url('js/brand-colors.js') }}"></script>
+    <link href="{{ static_url('vendor/tailwind.css') }}" rel="stylesheet" type="text/css" />
+    <script src="{{ static_url('vendor/htmx.min.js') }}"></script>
+    <script src="{{ static_url('js/dialog-forms.js') }}"></script>
+    {# PERF-7: Chart.js (about 260 KB) loads only on pages that draw charts:
+       they fill this block with partials/chart_scripts.html. #}
+    {% block chart_scripts %}{% endblock %}
+    <script src="{{ static_url('js/drilldown-modal.js') }}" defer></script>
+    <script src="{{ static_url('js/chart-theme.js') }}"></script>
+    <style>
+        html, body {
+            height: 100%;
+            overflow: hidden;
+        }
+        .drawer {
+            height: 100dvh;
+            max-height: 100dvh;
+        }
+        /* Keep a single page scrollbar in main content area. */
+        .drawer-side {
+            overflow-y: hidden !important;
+            max-height: 100dvh;
+        }
+        .drawer-side > * {
+            height: 100%;
+            max-height: 100%;
+            overflow-y: hidden !important;
+        }
+        .drawer-side .menu {
+            height: 100%;
+            overflow-y: hidden !important;
+        }
+        /* Defensive: never show sidebar scrollbar track. */
+        .drawer-side,
+        .drawer-side * {
+            scrollbar-width: none;
+        }
+        .drawer-side::-webkit-scrollbar,
+        .drawer-side *::-webkit-scrollbar {
+            width: 0;
+            height: 0;
+            display: none;
+        }
+        .htmx-indicator {
+            display: none;
+        }
+        .htmx-request .htmx-indicator {
+            display: inline;
+        }
+        .htmx-request.htmx-indicator {
+            display: inline;
+        }
+    </style>
+</head>
+<body class="h-screen overflow-hidden bg-base-200">
+    <div class="drawer h-full lg:drawer-open">
+        <input id="drawer" type="checkbox" class="drawer-toggle" />
+        <div class="drawer-content flex h-full flex-col overflow-hidden">
+            <!-- Navbar -->
+            <div class="navbar bg-base-100 lg:hidden">
+                <div class="flex-none">
+                    <label for="drawer" class="btn btn-square btn-ghost drawer-button">
+                        <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" class="inline-block w-5 h-5 stroke-current">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16"></path>
+                        </svg>
+                    </label>
+                </div>
+                <div class="flex-1">
+                    <a href="/" class="btn btn-ghost gap-2 text-xl">{% set logo_class = "h-7 w-7" %}{% include "partials/logo.html" %}{{ app_name }}</a>
+                </div>
+                <button type="button" class="btn btn-ghost btn-sm" data-theme-toggle="icon" aria-pressed="true" aria-label="Switch to light mode">☀</button>
+            </div>
+
+            <!-- Page content -->
+            <main class="flex-1 overflow-y-auto p-4 lg:p-6">
+                {% block content %}{% endblock %}
+            </main>
+        </div>
+
+        <!-- Sidebar -->
+        <div class="drawer-side">
+            <label for="drawer" aria-label="close sidebar" class="drawer-overlay"></label>
+            <div class="menu p-4 w-64 min-h-full bg-base-100 text-base-content">
+                <div class="flex items-center gap-2 px-2 py-4 mb-4">
+                    {% set logo_class = "h-9 w-9" %}{% include "partials/logo.html" %}
+                    <span class="text-xl font-bold">{{ app_name }}</span>
+                </div>
+
+                <ul class="space-y-2" style="overflow-y:auto !important; min-height:0; flex:1">
+                    <li>
+                        <a href="/" class="{% if request.url.path == '/' %}active{% endif %}">
+                            <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6" />
+                            </svg>
+                            Dashboard
+                        </a>
+                    </li>
+                    <li>
+                        <a href="/transactions" class="{% if '/transactions' in request.url.path %}active{% endif %}">
+                            <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2" />
+                            </svg>
+                            Transactions
+                        </a>
+                    </li>
+                    <li>
+                        <a href="/accounts" class="{% if '/accounts' in request.url.path %}active{% endif %}">
+                            <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 10h18M7 15h1m4 0h1m-7 4h12a3 3 0 003-3V8a3 3 0 00-3-3H6a3 3 0 00-3 3v8a3 3 0 003 3z" />
+                            </svg>
+                            Accounts
+                        </a>
+                    </li>
+                    <li>
+                        <a href="/categories" class="{% if '/categories' in request.url.path %}active{% endif %}">
+                            <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 7h.01M7 3h5c.512 0 1.024.195 1.414.586l7 7a2 2 0 010 2.828l-7 7a2 2 0 01-2.828 0l-7-7A1.994 1.994 0 013 12V7a4 4 0 014-4z" />
+                            </svg>
+                            Categories
+                        </a>
+                    </li>
+                    <li>
+                        <a href="/properties" class="{% if '/properties' in request.url.path %}active{% endif %}">
+                            <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6" />
+                            </svg>
+                            Properties
+                        </a>
+                    </li>
+                    <li>
+                        <a href="/investments" class="{% if '/investments' in request.url.path or request.url.path.startswith('/holdings') %}active{% endif %}">
+                            <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+                            </svg>
+                            Investments
+                        </a>
+                    </li>
+                    <li>
+                        <a href="/budgets" class="{% if '/budgets' in request.url.path %}active{% endif %}">
+                            <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M5 13V7a2 2 0 012-2h10a2 2 0 012 2v6m-2 4H7a2 2 0 01-2-2v-2h14v2a2 2 0 01-2 2z" />
+                            </svg>
+                            Budgets
+                        </a>
+                    </li>
+                    <li>
+                        <a href="/payments" class="{% if '/payments' in request.url.path %}active{% endif %}">
+                            <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 9V7a5 5 0 00-10 0v2M5 9h14l-1 10a2 2 0 01-2 2H8a2 2 0 01-2-2L5 9zm4 4h6" />
+                            </svg>
+                            Payments
+                        </a>
+                    </li>
+                    <li>
+                        <a href="/plan" class="{% if '/plan' in request.url.path %}active{% endif %}">
+                            <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 17v-6m3 6V7m3 10v-4m5 8H4a2 2 0 01-2-2V5a2 2 0 012-2h16a2 2 0 012 2v14a2 2 0 01-2 2z" />
+                            </svg>
+                            Plan
+                        </a>
+                    </li>
+                    <li>
+                        <a href="/military-career/" class="{% if '/military-career' in request.url.path %}active{% endif %}">
+                            <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="m12 3 8 4v5c0 5-8 9-8 9s-8-4-8-9V7l8-4z" /></svg>
+                            Military Career
+                        </a>
+                    </li>
+                    <li>
+                        <a href="/forecast" class="{% if '/forecast' in request.url.path %}active{% endif %}">
+                            <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 3v18h18M7 16l3-4 3 2 5-7" />
+                            </svg>
+                            Forecast
+                        </a>
+                    </li>
+                    <li>
+                        <a href="/reports" class="{% if '/reports' in request.url.path %}active{% endif %}">
+                            <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z" />
+                            </svg>
+                            Reports
+                        </a>
+                    </li>
+                </ul>
+
+                <div class="divider"></div>
+
+                <ul>
+                    <li>
+                        <a href="/settings" class="{% if '/settings' in request.url.path %}active{% endif %}">
+                            <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z" />
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
+                            </svg>
+                            Settings
+                        </a>
+                    </li>
+                </ul>
+
+                <div class="mt-4">
+                    <button type="button" class="btn btn-ghost btn-sm w-full justify-start" data-theme-toggle aria-pressed="true">☀ Light mode</button>
+                </div>
+
+                <div class="mt-4">
+                    <form method="post" action="/logout">
+                        <button type="submit" class="btn btn-outline btn-sm w-full">Logout</button>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    {# UI-14: the message an action left for this page load. #}
+    {% set flash_message = pop_flash(request) %}
+    {# Always present, so a section swap can bring a message along (UI-42). #}
+    <div id="flash-area">
+    {% if flash_message %}
+    <div id="flash-toast" role="status" aria-live="polite"
+         style="position:fixed;right:1rem;bottom:1rem;z-index:999;max-width:28rem;">
+        <div class="alert alert-success shadow-lg">
+            <span>{{ flash_message }}</span>
+            <button type="button" class="btn btn-ghost btn-sm" aria-label="Dismiss"
+                    onclick="this.closest('#flash-toast').remove()">✕</button>
+        </div>
+    </div>
+    <script>setTimeout(function () { var t = document.getElementById("flash-toast"); if (t) t.remove(); }, 4000);</script>
+    {% endif %}
+    </div>
+
+    <div id="htmx-error-toast" role="alert" aria-live="assertive"
+         style="position:fixed;right:1rem;bottom:1rem;z-index:1000;max-width:28rem;display:none;">
+        <div class="alert alert-error shadow-lg">
+            <span data-toast-message></span>
+            <button type="button" class="btn btn-ghost btn-sm" aria-label="Dismiss"
+                    onclick="this.closest('#htmx-error-toast').style.display='none'">✕</button>
+        </div>
+    </div>
+    <script src="{{ static_url('js/error-toast.js') }}"></script>
+
+    {% block scripts %}{% endblock %}
+</body>
+</html>

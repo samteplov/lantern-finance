@@ -1,0 +1,151 @@
+{% extends "base.html" %}
+
+{% block title %}{% if property %}Edit Property{% else %}Add Property{% endif %} - {{ app_name }}{% endblock %}
+
+{% block content %}
+<div class="max-w-2xl mx-auto space-y-6">
+    <div class="flex items-center gap-4">
+        <a href="/properties" class="btn btn-ghost btn-sm">
+            <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7" />
+            </svg>
+            Back
+        </a>
+        <h1 class="text-2xl font-bold">{% if property %}Edit Property{% else %}Add Property{% endif %}</h1>
+    </div>
+
+    <div class="card bg-base-100 shadow">
+        <div class="card-body">
+            <form
+                {% if property %}
+                hx-put="/properties/{{ property.id }}"
+                {% else %}
+                hx-post="/properties"
+                {% endif %}
+                hx-swap="none"
+            >
+                <div class="form-control mb-4">
+                    <label class="label" for="initial_cash_invested">Initial cash invested (your share)</label>
+                    <input id="initial_cash_invested" name="initial_cash_invested" type="number" min="0" step="0.01" class="input input-bordered" value="{{ property.initial_cash_invested if property and property.initial_cash_invested is not none else '' }}">
+                    <p class="text-sm text-base-content/70">Down payment plus acquisition costs. Exclude expenses recorded in rental transactions. Leave blank if unknown.</p>
+                </div>
+                <div class="form-control mb-4">
+                    <label class="label">
+                        <span class="label-text">Property Name</span>
+                    </label>
+                    <input aria-label="Property Name" type="text" name="name" value="{{ property.name if property else '' }}" class="input input-bordered" placeholder="e.g., Primary Residence" required />
+                </div>
+
+                <div class="form-control mb-4">
+                    <label class="label">
+                        <span class="label-text">Street Address</span>
+                    </label>
+                    <input aria-label="Street Address" type="text" name="address" value="{{ property.address if property else '' }}" class="input input-bordered" placeholder="123 Main St" required />
+                </div>
+
+                <div class="grid grid-cols-2 gap-4 mb-4">
+                    <div class="form-control">
+                        <label class="label">
+                            <span class="label-text">City</span>
+                        </label>
+                        <input aria-label="City" type="text" name="city" value="{{ property.city if property else '' }}" class="input input-bordered" required />
+                    </div>
+                    <div class="form-control">
+                        <label class="label">
+                            <span class="label-text">State</span>
+                        </label>
+                        <input aria-label="State" type="text" name="state" value="{{ property.state if property else '' }}" class="input input-bordered" maxlength="2" placeholder="CA" required />
+                    </div>
+                </div>
+
+                <div class="form-control mb-4">
+                    <label class="label">
+                        <span class="label-text">ZIP Code</span>
+                    </label>
+                    <input aria-label="ZIP Code" type="text" name="zip_code" value="{{ property.zip_code if property else '' }}" class="input input-bordered w-32" required />
+                </div>
+
+                <div class="divider">Purchase Info</div>
+
+                <div class="grid grid-cols-2 gap-4 mb-4">
+                    <div class="form-control">
+                        <label class="label">
+                            <span class="label-text">Purchase Date</span>
+                        </label>
+                        <input aria-label="Purchase Date" type="date" name="purchase_date" value="{{ property.purchase_date.isoformat() if property and property.purchase_date else '' }}" class="input input-bordered" />
+                    </div>
+                    <div class="form-control">
+                        <label class="label">
+                            <span class="label-text">Purchase Price</span>
+                        </label>
+                        <input aria-label="Purchase Price" type="number" name="purchase_price" value="{{ property.purchase_price if property and property.purchase_price else '' }}" class="input input-bordered" step="0.01" placeholder="500000" />
+                    </div>
+                </div>
+
+                <div class="divider">Current Value</div>
+
+                <div class="form-control mb-4">
+                    <label class="label">
+                        <span class="label-text">Current Estimated Value</span>
+                    </label>
+                    <input aria-label="Current Estimated Value" type="number" name="current_value" value="{{ property.current_value if property and property.current_value else '' }}" class="input input-bordered" step="0.01" placeholder="550000" />
+                    <label class="label">
+                        <span class="label-text-alt">Enter manually or let Zillow update it automatically</span>
+                    </label>
+                </div>
+
+                <div class="form-control mb-4">
+                    <label class="label">
+                        <span class="label-text">Zillow or Redfin URL (optional)</span>
+                    </label>
+                    <input aria-label="Zillow or Redfin URL (optional)" type="url" name="zillow_url" value="{{ property.zillow_url if property and property.zillow_url else '' }}" class="input input-bordered" placeholder="https://www.zillow.com/homedetails/... or https://www.redfin.com/..." />
+                    <label class="label">
+                        <span class="label-text-alt">Paste a Zillow or Redfin listing URL to auto-fetch property value. Redfin tends to work more reliably.</span>
+                    </label>
+                </div>
+
+                <div class="divider">Ownership</div>
+
+                <div class="form-control mb-4">
+                    <label class="label">
+                        <span class="label-text">Ownership Percentage</span>
+                    </label>
+                    <div class="flex items-center gap-2">
+                        <input aria-label="Ownership Percentage" type="number" name="ownership_percent" value="{{ property.ownership_percent if property and property.ownership_percent else '100' }}" class="input input-bordered w-32" min="0" max="100" step="0.01" required />
+                        <span class="text-base-content/70">%</span>
+                    </div>
+                    <label class="label">
+                        <span class="label-text-alt">Your share of ownership (e.g., 50 for 50% ownership). Affects equity and net worth calculations.</span>
+                    </label>
+                </div>
+
+                <div class="divider">Linked Mortgage</div>
+
+                <div class="form-control mb-4">
+                    <label class="label">
+                        <span class="label-text">Linked Loan Account</span>
+                    </label>
+                    <select aria-label="Linked Loan Account" name="loan_account_id" class="select select-bordered">
+                        <option value="">None</option>
+                        {% for account in loan_accounts %}
+                        <option value="{{ account.id }}" {% if property and property.loan_account_id and property.loan_account_id|string == account.id|string %}selected{% endif %}>
+                            {{ account.name }} ({{ account.institution }})
+                        </option>
+                        {% endfor %}
+                    </select>
+                    <label class="label">
+                        <span class="label-text-alt">Link to a mortgage imported via SimpleFIN to calculate equity</span>
+                    </label>
+                </div>
+
+                <div class="card-actions justify-end mt-6">
+                    <a href="/properties" class="btn btn-ghost">Cancel</a>
+                    <button type="submit" class="btn btn-primary">
+                        {% if property %}Save Changes{% else %}Add Property{% endif %}
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+{% endblock %}

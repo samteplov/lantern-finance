@@ -1,0 +1,142 @@
+<h3 class="font-bold text-lg mb-4">Add Manual Transaction</h3>
+
+{% if error %}
+<div class="alert alert-error mb-4">
+    <span>{{ error }}</span>
+</div>
+{% endif %}
+
+{% if duplicate_matches %}
+<div class="alert alert-warning mb-4">
+    <div class="space-y-2">
+        <div class="font-medium">Possible duplicate transactions found.</div>
+        <div class="text-sm">We found similar transactions on this account with the same amount and a nearby date. Review them below before creating another manual entry.</div>
+        <div class="space-y-1 text-sm">
+            {% for duplicate in duplicate_matches %}
+            <div class="flex flex-wrap items-center gap-2">
+                <span class="font-medium">{{ duplicate.date }}</span>
+                <span>{{ duplicate.amount|money }}</span>
+                <span>{{ duplicate.description }}</span>
+                {% if duplicate.category %}
+                <span class="badge badge-ghost badge-sm">{{ duplicate.category }}</span>
+                {% endif %}
+                {% if duplicate.is_manual_entry %}
+                <span class="badge badge-info badge-sm">Manual</span>
+                {% else %}
+                <span class="badge badge-outline badge-sm">Imported</span>
+                {% endif %}
+            </div>
+            {% endfor %}
+        </div>
+    </div>
+</div>
+{% endif %}
+
+<form
+    hx-post="/transactions/manual"
+    hx-target="#manual-transaction-modal-content"
+    hx-swap="innerHTML"
+>
+    <input type="hidden" name="confirm_duplicate" value="false" />
+    <div class="form-control mb-3">
+        <label class="label">
+            <span class="label-text">Account</span>
+        </label>
+        <select aria-label="Account" name="account_id" class="select select-bordered" required>
+            <option value="">Select account...</option>
+            {% for account in accounts %}
+            <option value="{{ account.id }}" {% if form.account_id == account.id|string %}selected{% endif %}>
+                {{ account.name }}
+            </option>
+            {% endfor %}
+        </select>
+        <label class="label">
+            <span class="label-text-alt">You can add a manual transaction to any active account.</span>
+        </label>
+    </div>
+
+    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 mb-3">
+        <div class="form-control">
+            <label class="label">
+                <span class="label-text">Date</span>
+            </label>
+            <input aria-label="Date"
+                type="date"
+                name="txn_date"
+                value="{{ form.txn_date or '' }}"
+                class="input input-bordered"
+                required
+            />
+        </div>
+        <div class="form-control">
+            <label class="label">
+                <span class="label-text">Amount</span>
+            </label>
+            <input aria-label="Amount"
+                type="text"
+                name="amount"
+                value="{{ form.amount or '' }}"
+                placeholder="Example: 500.00 or -120.50"
+                class="input input-bordered"
+                required
+            />
+        </div>
+    </div>
+
+    <div class="form-control mb-3">
+        <label class="label">
+            <span class="label-text">Description</span>
+        </label>
+        <input aria-label="Description"
+            type="text"
+            name="description"
+            value="{{ form.description or '' }}"
+            placeholder="Example: Fidelity contribution"
+            class="input input-bordered"
+            required
+        />
+    </div>
+
+    <div class="form-control mb-3">
+        <label class="label">
+            <span class="label-text">Category (optional)</span>
+        </label>
+        <select aria-label="Category (optional)" name="category_id" class="select select-bordered">
+            <option value="">Uncategorized</option>
+            {% for category in categories %}
+            <option value="{{ category.id }}" {% if form.category_id == category.id|string %}selected{% endif %}>
+                {{ category.name }}
+            </option>
+            {% endfor %}
+        </select>
+    </div>
+
+    <div class="form-control mb-4">
+        <label class="label cursor-pointer justify-start gap-3">
+            <input
+                type="checkbox"
+                name="is_transfer"
+                class="checkbox checkbox-sm"
+                {% if form.is_transfer %}checked{% endif %}
+            />
+            <span class="label-text">Mark as transfer</span>
+        </label>
+    </div>
+
+    <div class="modal-action">
+        <button type="button" class="btn btn-ghost" onclick="document.getElementById('manual-transaction-modal').close()">
+            Cancel
+        </button>
+        <button
+            type="submit"
+            class="btn btn-primary"
+            {% if duplicate_matches %}name="confirm_duplicate" value="true"{% endif %}
+        >
+            {% if duplicate_matches %}
+            Create Anyway
+            {% else %}
+            Create Transaction
+            {% endif %}
+        </button>
+    </div>
+</form>

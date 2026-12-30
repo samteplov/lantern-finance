@@ -1,0 +1,44 @@
+{% extends "base.html" %}
+
+{% block title %}Transactions - {{ app_name }}{% endblock %}
+
+{% block content %}
+<div class="space-y-6">
+    <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+        <div>
+            <h1 class="text-2xl font-bold">Transactions</h1>
+            <p id="transactions-total" class="text-base-content/70">{{ total }} total transactions</p>
+        </div>
+        <div class="flex gap-2">
+            <button
+                class="btn btn-primary btn-sm"
+                hx-get="/transactions/new"
+                hx-target="#manual-transaction-modal-content"
+                hx-swap="innerHTML"
+                onclick="document.getElementById('manual-transaction-modal').showModal()"
+            >
+                Add Manual Transaction
+            </button>
+        </div>
+    </div>
+
+    <!-- Filters (also swapped out-of-band with the list, UI-3) -->
+    {% include "transactions/partials/filter_form.html" %}
+
+    <!-- Quick Filters + Transactions Table (replaced together via HTMX) -->
+    {% include "transactions/partials/list.html" %}
+</div>
+
+<dialog id="manual-transaction-modal" class="modal">
+    <div class="modal-box" id="manual-transaction-modal-content" data-modal-content="manual-transaction-modal">
+        Loading...
+    </div>
+    <form method="dialog" class="modal-backdrop">
+        <button>close</button>
+    </form>
+</dialog>
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ static_url('js/bulk-select.js') }}"></script>
+{% endblock %}

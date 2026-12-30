@@ -1,0 +1,62 @@
+<div class="card bg-base-100 shadow">
+    <div class="card-body">
+        <h2 class="card-title">Top Holdings Performance ({{ performance_window|upper }})</h2>
+        <div class="overflow-x-auto">
+            <table class="table table-sm">
+                <thead>
+                    <tr>
+                        <th>Holding</th>
+                        <th>Source</th>
+                        <th class="text-right">Value</th>
+                        <th class="text-right">Start Price</th>
+                        <th class="text-right">Current Price</th>
+                        <th class="text-right">Change</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for row in performance_rows %}
+                    <tr>
+                        <td class="font-medium">{{ row.name or row.ticker }} ({{ row.ticker }})</td>
+                        <td>
+                            {% if row.price_source == 'tsp' %}
+                            <span class="badge badge-info badge-sm">TSP</span>
+                            {% else %}
+                            <span class="badge badge-ghost badge-sm">Yahoo</span>
+                            {% endif %}
+                        </td>
+                        <td class="text-right">{{ row.market_value|money }}</td>
+                        <td class="text-right">
+                            {% if row.performance %}
+                            {{ row.performance.start_price|money }}
+                            {% else %}
+                            —
+                            {% endif %}
+                        </td>
+                        <td class="text-right">
+                            {% if row.performance %}
+                            {{ row.performance.end_price|money }}
+                            {% else %}
+                            —
+                            {% endif %}
+                        </td>
+                        <td class="text-right {% if row.performance and row.performance.change_pct >= 0 %}text-success{% elif row.performance %}text-error{% endif %}">
+                            {% if row.performance %}
+                            {% if row.performance.change_pct >= 0 %}+{% endif %}{{ "{:.2f}".format(row.performance.change_pct) }}%
+                            <div class="text-xs {% if row.performance.change >= 0 %}text-success{% else %}text-error{% endif %}">
+                                {{ row.performance.change|money(sign=True) }}
+                            </div>
+                            {% else %}
+                            —
+                            {% endif %}
+                        </td>
+                    </tr>
+                    {% else %}
+                    <tr>
+                        <td colspan="6" class="text-center text-base-content/70">No priced holdings available for performance.</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>

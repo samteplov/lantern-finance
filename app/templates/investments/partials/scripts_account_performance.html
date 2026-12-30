@@ -1,0 +1,6 @@
+{% if account_performance_chart.series %}
+<script src="{{ static_url('js/investments-account-performance.js') }}"></script>
+<script>
+window.initInvestmentAccountPerformanceChart({{ account_performance_chart|tojson }});
+</script>
+{% endif %}

@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sign in - {{ app_name }}</title>
+    {% include "partials/favicon.html" %}
+    <script src="{{ static_url('js/theme.js') }}"></script>
+    <link href="{{ static_url('vendor/tailwind.css') }}" rel="stylesheet" type="text/css" />
+</head>
+<body class="min-h-screen bg-base-200">
+    <main class="min-h-screen flex items-center justify-center p-4">
+        <div class="card w-full max-w-md bg-base-100 shadow-xl">
+            <div class="card-body">
+                <div class="flex items-center gap-3">
+                    {% set logo_class = "h-12 w-12" %}{% include "partials/logo.html" %}
+                    <h1 class="card-title text-2xl">{{ app_name }}</h1>
+                </div>
+                <p class="text-sm text-base-content/70">Sign in to access your dashboard</p>
+
+                {% if error %}
+                <div class="alert alert-error mt-2">
+                    <span>{{ error }}</span>
+                </div>
+                {% endif %}
+
+                <form method="post" action="/login" class="space-y-4 mt-2">
+                    <input type="hidden" name="next" value="{{ next or '/' }}" />
+
+                    <div class="form-control">
+                        <label class="label">
+                            <span class="label-text">Username</span>
+                        </label>
+                        <input aria-label="Username"
+                            type="text"
+                            name="username"
+                            class="input input-bordered"
+                            autocomplete="username"
+                            required
+                        />
+                    </div>
+
+                    <div class="form-control">
+                        <label class="label">
+                            <span class="label-text">Password</span>
+                        </label>
+                        <input aria-label="Password"
+                            type="password"
+                            name="password"
+                            class="input input-bordered"
+                            autocomplete="current-password"
+                            required
+                        />
+                    </div>
+
+                    <button type="submit" class="btn btn-primary w-full">Sign in</button>
+                </form>
+            </div>
+        </div>
+        <button type="button" class="btn btn-ghost btn-sm fixed right-4 top-4" data-theme-toggle aria-pressed="true">☀ Light mode</button>
+    </main>
+</body>
+</html>

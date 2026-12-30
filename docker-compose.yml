@@ -1,0 +1,156 @@
+services:
+  migrate:
+    build:
+      context: .
+      args:
+        APP_BUILD: ${APP_VERSION:-dev}
+    # One image for migrate, app and worker (ENG-12). scripts/deploy.sh builds
+    # finance-tracker:<version> and points finance-tracker:current at it;
+    # everything else, the boot unit included, starts current.
+    image: finance-tracker:${APP_VERSION:-current}
+    pull_policy: never  # never from Docker Hub; a missing image is built here
+    env_file:
+      - .env
+    depends_on:
+      db:
+        condition: service_healthy
+    command: alembic upgrade head
+    restart: "no"
+
+  app:
+    build:
+      context: .
+      args:
+        APP_BUILD: ${APP_VERSION:-dev}
+    image: finance-tracker:${APP_VERSION:-current}
+    pull_policy: never  # never from Docker Hub; a missing image is built here
+    env_file:
+      - .env
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+      redis:
+        condition: service_healthy
+    # Code is baked into the image (ENG-12): no bind mounts or --reload here.
+    # For live reload while developing, add docker-compose.dev.yml.
+    command: uvicorn app.main:app --host 0.0.0.0 --port 8000 --proxy-headers --forwarded-allow-ips='*'
+    restart: unless-stopped
+
+  caddy:
+    image: caddy:2-alpine
+    environment:
+      - APP_HOST=${APP_HOST:-mini}
+      - CADDY_TLS=${CADDY_TLS:-internal}
+    ports:
+      - "80:80"
+      - "443:443"
+      - "8081:8081"
+      - "3001:3001"
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+    networks:
+      default:
+        aliases:
+          - ${APP_HOST:-mini}
+    depends_on:
+      - app
+      - dozzle
+      - uptime-kuma
+    restart: unless-stopped
+
+  worker:
+    build:
+      context: .
+      args:
+        APP_BUILD: ${APP_VERSION:-dev}
+    image: finance-tracker:${APP_VERSION:-current}
+    pull_policy: never  # never from Docker Hub; a missing image is built here
+    command: celery -A tasks worker -B --loglevel=info
+    env_file:
+      - .env
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+      redis:
+        condition: service_healthy
+    restart: unless-stopped
+
+  db:
+    image: postgres:16-alpine
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    environment:
+      - POSTGRES_USER=${POSTGRES_USER}
+      - POSTGRES_PASSWORD=${POSTGRES_PASSWORD}
+      - POSTGRES_DB=${POSTGRES_DB}
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $$POSTGRES_USER -d $$POSTGRES_DB"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+    restart: unless-stopped
+
+  redis:
+    image: redis:7-alpine
+    volumes:
+      - redis_data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+    restart: unless-stopped
+
+  # Read-only Docker API proxy: gives uptime-kuma/dozzle just enough access
+  # to list/inspect containers, stream events, and read logs, without exposing
+  # the full Docker socket (which would also allow exec/start/stop/create).
+  docker-socket-proxy:
+    image: tecnativa/docker-socket-proxy:0.3
+    environment:
+      - CONTAINERS=1
+      - EVENTS=1
+      - INFO=1
+      - PING=1
+      - VERSION=1
+      - POST=0
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock:ro
+    restart: unless-stopped
+
+  uptime-kuma:
+    image: louislam/uptime-kuma:1
+    volumes:
+      - uptime_kuma_data:/app/data
+    depends_on:
+      - docker-socket-proxy
+    restart: unless-stopped
+
+  dozzle:
+    image: amir20/dozzle:v11.1.0
+    environment:
+      - DOZZLE_REMOTE_HOST=tcp://docker-socket-proxy:2375
+      - DOZZLE_AUTH_PROVIDER=simple
+      - DOZZLE_ENABLE_ACTIONS=false
+      - DOZZLE_ENABLE_SHELL=false
+      - DOZZLE_IMAGE_CHECK_MODE=off
+    volumes:
+      - dozzle_data:/data
+      - type: bind
+        source: ./secrets/dozzle/users.yml
+        target: /data/users.yml
+        read_only: true
+        bind:
+          create_host_path: false
+    depends_on:
+      - docker-socket-proxy
+    restart: unless-stopped
+
+volumes:
+  postgres_data:
+  redis_data:
+  caddy_data:
+  caddy_config:
+  uptime_kuma_data:
+  dozzle_data:

@@ -1,0 +1,128 @@
+<div id="transactions-content">
+    {% include "transactions/partials/quick_filters.html" %}
+    {% if filters.txn %}
+    {# UI-16: opened from a drilldown's Edit link. #}
+    <div class="alert mt-4" role="status">
+        <span>Showing one transaction.</span>
+        <a href="{{ quick_url(txn=None) }}" class="link link-primary">Show all transactions</a>
+    </div>
+    {% endif %}
+
+    <div id="transactions-table" class="card bg-base-100 shadow mt-4">
+        <div class="card-body">
+            <form
+                id="bulk-update-form"
+                hx-post="/transactions/bulk-update"
+                hx-trigger="submit[target===this]"
+                hx-swap="none"
+                class="mb-4"
+            >
+                <div id="bulk-toolbar" class="alert bg-base-200 border border-base-300 py-2 hidden">
+                    <div class="flex flex-col lg:flex-row lg:items-center gap-3 w-full">
+                        <div class="text-sm font-medium">
+                            <span id="selected-count">0</span> selected
+                        </div>
+                        <div class="form-control w-full lg:w-64">
+                            <select aria-label="Category for selected transactions" name="category_id" class="select select-bordered select-sm">
+                                <option value="__keep__">Category: Keep existing</option>
+                                <option value="__uncategorized__">Category: Uncategorized</option>
+                                <option value="__release_to_auto__">Category: Release to auto-categorization</option>
+                                {% for category in categories %}
+                                <option value="{{ category.id }}">Category: {{ category.name }}</option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                        <div class="form-control w-full lg:w-56">
+                            <select aria-label="Transfer flag for selected transactions" name="transaction_type" class="select select-bordered select-sm">
+                                <option value="keep">Type: Keep existing</option>
+                                <option value="regular">Type: Regular</option>
+                                <option value="transfer">Type: Transfer</option>
+                            </select>
+                        </div>
+                        <div class="form-control w-full lg:w-56">
+                            <select aria-label="Visibility for selected transactions" name="visibility_action" class="select select-bordered select-sm">
+                                <option value="keep">Visibility: Keep existing</option>
+                                <option value="hide">Visibility: Hide</option>
+                                <option value="unhide">Visibility: Unhide</option>
+                            </select>
+                        </div>
+                        <button type="submit" class="btn btn-primary btn-sm">Apply to Selected</button>
+                    </div>
+                </div>
+
+            <div class="overflow-x-auto">
+                <table class="table">
+                    <thead>
+                        <tr>
+                            <th class="w-10">
+                                <input id="select-all-transactions" type="checkbox" class="checkbox checkbox-sm" aria-label="Select all transactions on this page" />
+                            </th>
+                            {% with col="date", label="Date", th_class="" %}{% include "transactions/partials/sort_header.html" %}{% endwith %}
+                            {% with col="description", label="Description", th_class="" %}{% include "transactions/partials/sort_header.html" %}{% endwith %}
+                            {% with col="account", label="Account", th_class="hidden md:table-cell" %}{% include "transactions/partials/sort_header.html" %}{% endwith %}
+                            {% with col="category", label="Category", th_class="hidden md:table-cell" %}{% include "transactions/partials/sort_header.html" %}{% endwith %}
+                            {% with col="amount", label="Amount", th_class="text-right" %}{% include "transactions/partials/sort_header.html" %}{% endwith %}
+                            <th><span class="sr-only">Actions</span></th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for txn in transactions %}
+                        {# One row template for the list and the row swapped in after an edit (UI-1). #}
+                        {% with transaction = txn %}{% include "transactions/partials/row.html" %}{% endwith %}
+                        {% else %}
+                        <tr>
+                            <td colspan="7" class="text-center text-base-content/70">
+                                No transactions found
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+            </form>
+
+            <!-- Pagination -->
+            {% if total_pages > 1 %}
+            <div class="flex justify-center mt-4">
+                <div class="join">
+                    {% if page > 1 %}
+                    <button
+                        class="join-item btn btn-sm"
+                        hx-get="/transactions?page={{ page - 1 }}{{ filter_query }}"
+                        hx-target="#transactions-content"
+                        hx-swap="outerHTML"
+                        hx-push-url="true"
+                    >
+                        Previous
+                    </button>
+                    {% endif %}
+                    <button class="join-item btn btn-sm btn-disabled">
+                        Page {{ page }} of {{ total_pages }}
+                    </button>
+                    {% if page < total_pages %}
+                    <button
+                        class="join-item btn btn-sm"
+                        hx-get="/transactions?page={{ page + 1 }}{{ filter_query }}"
+                        hx-target="#transactions-content"
+                        hx-swap="outerHTML"
+                        hx-push-url="true"
+                    >
+                        Next
+                    </button>
+                    {% endif %}
+                </div>
+            </div>
+            {% endif %}
+        </div>
+    </div>
+</div>
+
+{# UI-21: the count in the page header sits outside #transactions-content. #}
+{% if oob_total %}
+<p id="transactions-total" hx-swap-oob="true" class="text-base-content/70">{{ total }} total transactions</p>
+{% endif %}
+{% if oob_filters %}
+{% include "transactions/partials/filter_form.html" %}
+{% elif oob_total %}
+{% set export_oob = true %}{% include "transactions/partials/export_link.html" %}
+{% endif %}

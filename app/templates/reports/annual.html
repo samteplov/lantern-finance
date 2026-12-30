@@ -1,0 +1,97 @@
+{% extends "base.html" %}
+{% block title %}{{ report.year }} Annual Report - {{ app_name }}{% endblock %}
+{% macro amount_detail(amount, metric, category_id='', account_id='', asset_group='', month='') -%}
+<button type="button" class="link link-hover annual-detail" data-detail-url="/reports/annual/drilldown?year={{ report.year }}&amp;metric={{ metric }}{% if category_id %}&amp;category_id={{ category_id }}{% endif %}{% if account_id %}&amp;account_id={{ account_id }}{% endif %}{% if asset_group %}&amp;asset_group={{ asset_group }}{% endif %}{% if month %}&amp;month={{ month }}{% endif %}" aria-haspopup="dialog" aria-controls="annual-detail-panel" aria-label="View {{ metric|replace('_', ' ') }} transactions: {{ amount|money }}">{{ amount|money }}</button>
+{%- endmacro %}
+{% block content %}
+<div class="space-y-6">
+    <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+        <div>
+            <h1 class="text-2xl font-bold">Annual Report <span class="badge badge-primary">{{ 'YTD' if report.is_ytd else report.year }}</span></h1>
+            <p class="text-base-content/70">{{ report.start.strftime('%b %d, %Y') }} – {{ report.end.strftime('%b %d, %Y') }}</p>
+        </div>
+        <form action="/reports/annual" method="get" class="flex flex-wrap items-center gap-2">
+            <label for="report-year">Year</label>
+            <select id="report-year" name="year" class="select select-bordered select-sm">
+                {% for year in years %}<option value="{{ year }}" {% if year == report.year %}selected{% endif %}>{{ year }}</option>{% endfor %}
+            </select>
+            <button class="btn btn-primary btn-sm" type="submit">View</button>
+            <a href="/reports" class="btn btn-ghost btn-sm">Back to Reports</a>
+        </form>
+    </div>
+    <p class="text-sm text-base-content/70">Based on recorded transactions in active accounts. Income and spending follow your category and account visibility settings; savings and investment flows include accounts with transaction display turned off. Hidden transactions and transfers are excluded. Available history may cover only part of a year.</p>
+    <p class="text-sm text-base-content/70">Click an amount, or focus it and press Enter, to see the transactions behind it. The detail panel stays open for scrolling; press Escape or Close to dismiss.</p>
+    {% if not report.count %}
+    <div class="alert">No reportable transactions recorded for this period. Choose another year or import transaction history in Settings.</div>
+    {% endif %}
+    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+        {% for label, amount, color, metric in [('Total income', report.total_income, 'text-success', 'income'), ('Total spending', report.total_spending, 'text-error', 'spending'), ('Income less spending', report.income_less_spending, '', 'income_less_spending'), ('Your contributions', report.flows.contribution, 'text-primary', 'contribution')] %}
+        <div class="card bg-base-100 shadow"><div class="card-body">
+            <h2 class="text-sm text-base-content/70">{{ label }}</h2>
+            <div class="text-2xl font-bold {{ color }}">{{ amount_detail(amount, metric) }}</div>
+        </div></div>
+        {% endfor %}
+    </div>
+    <p class="text-sm text-base-content/70">Income less spending is before contributions. Your contributions exclude employer matches; account funding below includes matches and subtracts withdrawals.</p>
+    {% if report.cash_flow_sankey is defined %}
+    {% with sankey=report.cash_flow_sankey,
+            sankey_empty="No income or spending for this period",
+            sankey_note="Income and Spending match the totals above. Left over is after contributions paid from income (brokerage, HYSA, an IRA funded from checking), so it differs from Income less spending (which is before contributions). Paycheck-deducted contributions (TSP, 401k) and employer match enter separately. Withdrawals aren't shown. Hover a band for its amount." %}
+    {% include "reports/partials/cash_flow_sankey.html" %}
+    {% endwith %}
+    {% endif %}
+    <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+        {% for title, rows, total, metric in [('Spending by category', report.categories, report.total_spending, 'spending'), ('Income by category', report.income_sources, report.total_income, 'income')] %}
+        <div class="card bg-base-100 shadow"><div class="card-body">
+            <h2 class="card-title">{{ title }}</h2>
+            <div class="overflow-x-auto"><table class="table table-sm">
+                <thead><tr><th>Category</th><th class="text-right">Amount</th><th class="text-right">Share</th></tr></thead>
+                <tbody>{% for row in rows %}<tr><td>{{ row.name }}</td><td class="text-right">{{ amount_detail(row.amount, metric, category_id=row.id) }}</td><td class="text-right">{{ '{:.1f}'.format(row.amount / total * 100 if total else 0) }}%</td></tr>
+                {# C-18: subcategories included in the row above. #}
+                {% for child in row.children or [] %}<tr class="text-base-content/70"><td><span class="pl-5">&#8627; {{ child.name }}</span></td><td class="text-right">{{ amount_detail(child.amount, metric, category_id=child.id) }}</td><td class="text-right">{{ '{:.1f}'.format(child.amount / total * 100 if total else 0) }}%</td></tr>{% endfor %}
+                {% else %}<tr><td colspan="3" class="text-base-content/70">No data for this period.</td></tr>{% endfor %}</tbody>
+                <tfoot><tr><th>Total</th><th class="text-right">{{ amount_detail(total, metric) }}</th><th></th></tr></tfoot>
+            </table></div>
+        </div></div>
+        {% endfor %}
+    </div>
+    <div class="card bg-base-100 shadow"><div class="card-body">
+        <h2 class="card-title">Contributions by asset class</h2>
+        <p class="text-sm text-base-content/70">Retirement accounts are grouped first. Checking and savings are Cash; other accounts use their assigned asset class. Investment accounts without a specific class appear under Brokerage / stocks. Each account appears in one group, based on its current settings.</p>
+        <div class="overflow-x-auto"><table class="table table-sm">
+            <thead><tr><th>Asset class</th><th class="text-right">Your contributions</th><th class="text-right">Employer match</th><th class="text-right">Withdrawals</th><th class="text-right">Net funding</th></tr></thead>
+            <tbody>{% for group in report.asset_groups %}<tr><td>{{ group.name }}</td>
+                {% for key in ['contribution', 'employer_match', 'withdrawal', 'net'] %}<td class="text-right">{{ amount_detail(group[key], key, asset_group=group.id) }}</td>{% endfor %}
+            </tr>{% else %}<tr><td colspan="5">No categorized contributions or withdrawals for this period.</td></tr>{% endfor %}</tbody>
+            <tfoot><tr><th>Total</th>{% for key in ['contribution', 'employer_match', 'withdrawal', 'net'] %}<th class="text-right">{{ amount_detail(report.flows[key], key) }}</th>{% endfor %}</tr></tfoot>
+        </table></div>
+    </div></div>
+    <div class="card bg-base-100 shadow"><div class="card-body">
+        <h2 class="card-title">Contributions by account</h2>
+        <p class="text-sm text-base-content/70">Uses categories marked Contribution, Employer Match, or Withdrawal. Amounts are attributed to the account where they were recorded, including savings accounts.</p>
+        <div class="overflow-x-auto"><table class="table table-sm">
+            <thead><tr><th>Account</th><th class="text-right">Your contributions</th><th class="text-right">Employer match</th><th class="text-right">Withdrawals</th><th class="text-right">Net funding</th></tr></thead>
+            <tbody>{% for account in report.accounts %}<tr>
+                <td><a class="link link-hover" href="/accounts/{{ account.id }}">{{ account.name }}</a><div class="text-xs text-base-content/70">{{ account.institution or '' }}{% if account.is_retirement %} · Retirement{% endif %}</div></td>
+                {% for key in ['contribution', 'employer_match', 'withdrawal', 'net'] %}<td class="text-right">{{ amount_detail(account[key], key, account_id=account.id) }}</td>{% endfor %}
+            </tr>{% else %}<tr><td colspan="5" class="text-base-content/70">No categorized contributions or withdrawals for this period.</td></tr>{% endfor %}</tbody>
+            <tfoot><tr><th>Total</th>{% for key in ['contribution', 'employer_match', 'withdrawal', 'net'] %}<th class="text-right">{{ amount_detail(report.flows[key], key) }}</th>{% endfor %}</tr></tfoot>
+        </table></div>
+    </div></div>
+    <div class="card bg-base-100 shadow"><div class="card-body">
+        <h2 class="card-title">Month by month</h2>
+        <p class="text-sm text-base-content/70">Each month nets a category&rsquo;s refunds against its purchases, never below zero, and the year is the sum of its months. A refund only offsets purchases in its own month. The current month includes transactions through today.</p>
+        <div class="overflow-x-auto"><table class="table table-sm">
+            <thead><tr><th>Month</th><th class="text-right">Income</th><th class="text-right">Spending</th><th class="text-right">Your contributions</th><th class="text-right">Employer match</th><th class="text-right">Withdrawals</th></tr></thead>
+            <tbody>{% for month in report.months %}{% set month_number = loop.index %}<tr><td><a class="link link-hover" href="/reports/?year={{ report.year }}&month={{ loop.index }}">{{ month.label }}</a></td>{% for key in ['income', 'spending', 'contribution', 'employer_match', 'withdrawal'] %}<td class="text-right">{{ amount_detail(month[key], key, month=month_number) }}</td>{% endfor %}</tr>{% endfor %}</tbody>
+        </table></div>
+    </div></div>
+</div>
+<dialog id="annual-detail-panel" aria-label="Transactions behind this amount" class="bg-base-100 text-base-content rounded-box shadow-xl border border-base-300 p-4" style="position:fixed; inset:auto 1rem 1rem auto; margin:0; width:min(56rem, calc(100vw - 2rem)); max-height:70vh; z-index:50; overflow:auto;">
+    <div class="flex justify-between items-center gap-4 mb-3"><h2 class="font-bold">Transaction details</h2><button type="button" id="annual-detail-close" class="btn btn-sm btn-ghost">Close</button></div>
+    <div id="annual-detail-content" aria-live="polite"></div>
+</dialog>
+{% endblock %}
+{% block scripts %}
+<script src="{{ static_url('js/annual-report.js') }}"></script>
+{% endblock %}

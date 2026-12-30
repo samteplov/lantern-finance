@@ -1,0 +1,39 @@
+{% extends "base.html" %}
+{% block title %}Rental expense categories - {{ app_name }}{% endblock %}
+{% block content %}
+<div class="space-y-6">
+  <a class="btn btn-ghost btn-sm" href="/properties">Back to Real Estate</a>
+  <h1 class="text-2xl font-bold">Rental expense categories</h1>
+  <p>These subcategories are shared across your properties and appear only in Real Estate.</p>
+  {% if error %}<div class="alert alert-error" role="alert">{{ error }}</div>{% endif %}
+  <div class="card bg-base-100 shadow"><div class="card-body">
+    <h2 class="card-title">Add a category</h2>
+    <form method="post" action="/properties/rental-categories" class="space-y-4">
+      <label class="form-control">Name<input name="name" maxlength="100" required class="input input-bordered" placeholder="e.g., Landscaping"></label>
+      <label class="flex gap-2 items-center"><input type="checkbox" name="is_capital_improvement" value="true" class="checkbox">Count as a capital improvement in return calculations</label>
+      <p class="text-sm text-base-content/70">Capital improvement expenses also increase invested cash when calculating your return rate.</p>
+      <button type="submit" class="btn btn-primary">Add category</button>
+    </form>
+  </div></div>
+  <div class="card bg-base-100 shadow"><div class="card-body">
+    <h2 class="card-title">Manage categories</h2>
+    <p>Removing a category moves all its assigned transactions to your chosen replacement, across all properties. Transactions and receipts are preserved. The replacement's capital improvement setting applies to that history and may change return rates.</p>
+    <div class="overflow-x-auto"><table class="table">
+      <thead><tr><th>Category</th><th>Assigned transactions</th><th>Remove and reassign</th></tr></thead>
+      <tbody>{% for category in categories %}<tr>
+        <td>{{ category.name }}{% if category.is_capital_improvement %}<br><span class="badge badge-outline">Capital improvement</span>{% endif %}</td>
+        <td>{{ counts.get(category.name, 0) }}</td>
+        <td>{% if category.name == 'Other' %}Fallback category{% else %}
+          <form method="post" action="/properties/rental-categories/delete" class="flex flex-wrap gap-2" onsubmit="return confirm('Remove this category and move all its transactions to the selected replacement?');">
+            <input type="hidden" name="name" value="{{ category.name }}">
+            <select name="replacement" class="select select-bordered select-sm" aria-label="Replacement for {{ category.name }}">
+              {% for replacement in categories %}{% if replacement.name != category.name %}<option value="{{ replacement.name }}" {% if replacement.name == 'Other' %}selected{% endif %}>{{ replacement.name }}</option>{% endif %}{% endfor %}
+            </select>
+            <button type="submit" class="btn btn-error btn-outline btn-sm">Remove</button>
+          </form>
+        {% endif %}</td>
+      </tr>{% endfor %}</tbody>
+    </table></div>
+  </div></div>
+</div>
+{% endblock %}

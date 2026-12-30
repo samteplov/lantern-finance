@@ -1,0 +1,10 @@
+{# A sortable column header (UI-16/UI-17): a real link, so Tab/Enter work,
+   with aria-sort on the <th> for screen readers. Needs col, label, th_class. #}
+{% set state = sort_state(col) %}
+<th class="{{ th_class or '' }}"{% if state %} aria-sort="{{ state }}"{% endif %}>
+    <a href="{{ sort_url(col) }}" hx-get="{{ sort_url(col) }}" hx-target="#transactions-content" hx-swap="outerHTML" hx-push-url="true"
+       class="link link-hover inline-flex items-center gap-1"
+       aria-label="Sort by {{ label }}{% if state == 'ascending' %}, currently ascending{% elif state == 'descending' %}, currently descending{% endif %}">
+        {{ label }}<span aria-hidden="true">{% if state == 'ascending' %}▲{% elif state == 'descending' %}▼{% else %}<span class="opacity-30">↕</span>{% endif %}</span>
+    </a>
+</th>

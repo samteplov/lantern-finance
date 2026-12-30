@@ -1,0 +1,260 @@
+{% extends "base.html" %}
+
+{% block title %}Payments - {{ app_name }}{% endblock %}
+
+{% block content %}
+<div class="space-y-6">
+    <div>
+        <h1 class="text-2xl font-bold">Payments</h1>
+        <p class="text-base-content/70">Upcoming due dates and quick payment links</p>
+    </div>
+
+    <div class="card bg-base-100 shadow">
+        <div class="card-body">
+            <div class="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
+                <div>
+                    <h2 class="card-title">Calendar</h2>
+                    <p class="text-sm text-base-content/70">See due dates by month, then use the list below for details.</p>
+                </div>
+                <div class="join self-start lg:self-auto">
+                    <a href="/payments?year={{ prev_year }}&month={{ prev_month }}" class="join-item btn btn-sm btn-ghost">Prev</a>
+                    <span class="join-item btn btn-sm btn-ghost pointer-events-none font-semibold" aria-current="date">{{ display_month_label }}</span>
+                    <a href="/payments?year={{ next_year }}&month={{ next_month }}" class="join-item btn btn-sm btn-ghost">Next</a>
+                </div>
+            </div>
+
+            {# Phones: the days with payments as a list; the 7-column grid from md up (UI-15). #}
+            {% set agenda = namespace(any=false) %}
+            <ul class="md:hidden divide-y divide-base-300" aria-label="Payments due in {{ display_month_label }}">
+                {% for week in calendar_weeks %}{% for cell in week %}{% if cell and cell.due_count %}{% set agenda.any = true %}
+                <li class="py-2 {% if cell.is_today %}text-primary{% endif %}">
+                    <div class="text-sm font-semibold">{{ display_month_label.split(' ')[0] }} {{ cell.day }}{% if cell.is_today %} · today{% endif %}</div>
+                    {% for due in cell.due_rows %}
+                    <div class="flex items-center justify-between gap-2 text-sm">
+                        {% if due.payment_url|safe_href %}
+                        <a class="link link-hover truncate" href="{{ due.payment_url|safe_href }}" target="_blank" rel="noopener noreferrer">{{ due.account_name }}</a>
+                        {% else %}
+                        <span class="truncate">{{ due.account_name }}</span>
+                        {% endif %}
+                        <span class="whitespace-nowrap">{% if due.amount_due is not none %}{{ due.amount_due|money(0) }}{% else %}Due{% endif %}</span>
+                    </div>
+                    {% endfor %}
+                </li>
+                {% endif %}{% endfor %}{% endfor %}
+                {% if not agenda.any %}<li class="py-2 text-sm text-base-content/60">No payments due this month.</li>{% endif %}
+            </ul>
+
+            <div class="hidden md:block">
+            <div class="mt-2 grid grid-cols-7 gap-2 text-xs font-semibold uppercase tracking-wide text-base-content/60">
+                <div>Mon</div>
+                <div>Tue</div>
+                <div>Wed</div>
+                <div>Thu</div>
+                <div>Fri</div>
+                <div>Sat</div>
+                <div>Sun</div>
+            </div>
+
+            <div class="grid gap-2">
+                {% for week in calendar_weeks %}
+                <div class="grid grid-cols-7 gap-2">
+                    {% for cell in week %}
+                    {% if cell %}
+                    <div class="min-h-28 rounded-2xl border border-base-300 bg-base-200/40 p-3 {% if cell.is_today %}ring-2 ring-primary/40{% endif %}">
+                        <div class="flex items-start justify-between gap-2">
+                            <span class="text-sm font-semibold {% if cell.is_today %}text-primary{% endif %}">{{ cell.day }}</span>
+                            {% if cell.due_count %}
+                            <span class="badge badge-primary badge-sm">{{ cell.due_count }}</span>
+                            {% endif %}
+                        </div>
+                        {% if cell.due_count %}
+                        <div class="mt-3 space-y-2">
+                            {% for due in cell.due_rows[:3] %}
+                            {% if due.payment_url|safe_href %}
+                            <a
+                                href="{{ due.payment_url|safe_href }}"
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                class="block rounded-xl bg-base-100 px-2 py-1.5 text-xs shadow-sm transition hover:-translate-y-0.5 hover:bg-primary/10 hover:shadow-md"
+                                title="Open payment link for {{ due.account_name }}"
+                            >
+                            {% else %}
+                            <div
+                                class="rounded-xl bg-base-100 px-2 py-1.5 text-xs shadow-sm opacity-70"
+                                title="No payment link configured for {{ due.account_name }}"
+                            >
+                            {% endif %}
+                                <div class="truncate font-medium">{{ due.account_name }}</div>
+                                <div class="text-base-content/70">
+                                    {% if due.amount_due is not none %}
+                                    {{ due.amount_due|money(0) }}
+                                    {% else %}
+                                    Due
+                                    {% endif %}
+                                </div>
+                                {% if due.amount_due_source == 'fixed' %}
+                                <div class="mt-1 text-[11px] text-base-content/50">Fixed monthly payment</div>
+                                {% endif %}
+                                {% if due.payment_url|safe_href %}
+                                <div class="mt-1 text-[11px] font-medium text-primary">Open payment link</div>
+                                {% else %}
+                                <div class="mt-1 text-[11px] text-base-content/50">No link set</div>
+                                {% endif %}
+                            {% if due.payment_url|safe_href %}
+                            </a>
+                            {% else %}
+                            </div>
+                            {% endif %}
+                            {% endfor %}
+                            {% if cell.due_count > 3 %}
+                            <div class="text-xs text-base-content/60">+{{ cell.due_count - 3 }} more</div>
+                            {% endif %}
+                            {% if cell.total_due > 0 %}
+                            <div class="pt-1 text-xs font-semibold text-warning">
+                                Total: {{ cell.total_due|money(0) }}
+                            </div>
+                            {% endif %}
+                        </div>
+                        {% else %}
+                        <div class="mt-6 text-xs text-base-content/40">No payments</div>
+                        {% endif %}
+                    </div>
+                    {% else %}
+                    <div class="min-h-28 rounded-2xl border border-dashed border-base-300/70 bg-base-200/20"></div>
+                    {% endif %}
+                    {% endfor %}
+                </div>
+                {% endfor %}
+            </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="card bg-base-100 shadow">
+        <div class="card-body">
+            <div class="flex items-center justify-between gap-3">
+                <div>
+                    <h2 class="card-title">Upcoming Payments</h2>
+                    <p class="text-sm text-base-content/70">Detailed list of upcoming payment due dates and estimated amounts.</p>
+                </div>
+            </div>
+            <div class="overflow-x-auto">
+                <table class="table table-sm">
+                    <thead>
+                        <tr>
+                            <th>Account</th>
+                            <th>Due Date</th>
+                            <th class="text-right">Est. Amount Due</th>
+                            <th>Statement Cycle</th>
+                            <th class="text-right">Latest Balance</th>
+                            <th></th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for row in rows %}
+                        <tr>
+                            <td>
+                                <div class="font-medium">{{ row.account_name }}</div>
+                                <div class="text-sm text-base-content/70">{{ row.institution or 'Manual' }}</div>
+                            </td>
+                            <td>
+                                <div>{{ row.due_date.strftime('%b %d, %Y') }}</div>
+                                {% if row.days_until_due == 0 %}
+                                <span class="badge badge-error badge-xs">Due today</span>
+                                {% elif row.days_until_due <= 3 %}
+                                <span class="badge badge-warning badge-xs">{{ row.days_until_due }} day{{ '' if row.days_until_due == 1 else 's' }}</span>
+                                {% else %}
+                                <span class="text-xs text-base-content/70">{{ row.days_until_due }} days</span>
+                                {% endif %}
+                            </td>
+                            <td class="text-right">
+                                {% if row.amount_due is not none %}
+                                <button
+                                    class="font-semibold {% if row.amount_due > 0 %}text-warning{% else %}text-success{% endif %} hover:underline"
+                                    {% if row.amount_due_source == 'statement' %}
+                                    hx-get="/payments/{{ row.account_id }}/estimated-drilldown?due_date={{ row.due_date.isoformat() }}"
+                                    hx-target="#payment-drilldown-content"
+                                    hx-swap="innerHTML"
+                                    {% else %}
+                                    disabled
+                                    title="Fixed monthly payment"
+                                    {% endif %}
+                                >
+                                    {{ row.amount_due|money }}
+                                </button>
+                                {% if row.amount_due_source == 'fixed' %}
+                                <div class="text-xs text-base-content/50">Fixed payment</div>
+                                {% endif %}
+                                {% else %}
+                                <span class="text-base-content/50">—</span>
+                                {% endif %}
+                            </td>
+                            <td>
+                                {% if row.statement_start and row.statement_end %}
+                                <div class="text-sm">{{ row.statement_start.strftime('%b %d') }} - {{ row.statement_end.strftime('%b %d') }}</div>
+                                <div class="text-xs text-base-content/60">close: {{ row.statement_close_date.strftime('%b %d, %Y') }}</div>
+                                {% else %}
+                                <span class="text-base-content/50">No close day set</span>
+                                {% endif %}
+                            </td>
+                            <td class="text-right">
+                                {% if row.latest_balance is not none %}
+                                {{ row.latest_balance|money }}
+                                {% else %}
+                                <span class="text-base-content/50">—</span>
+                                {% endif %}
+                            </td>
+                            <td class="text-right">
+                                {% if row.payment_url|safe_href %}
+                                <a href="{{ row.payment_url|safe_href }}" target="_blank" rel="noopener noreferrer" class="btn btn-primary btn-xs">Pay</a>
+                                {% else %}
+                                <button type="button" class="btn btn-ghost btn-xs"
+                                    hx-get="/accounts/{{ row.account_id }}/edit?after_save=refresh"
+                                    hx-target="#edit-modal-content"
+                                    hx-swap="innerHTML"
+                                    onclick="document.getElementById('edit-modal').showModal()">Set Link</button>
+                                {% endif %}
+                            </td>
+                        </tr>
+                        {% else %}
+                        <tr>
+                            <td colspan="6" class="text-center text-base-content/70">
+                                No accounts with payment due day configured yet. Edit an account and set Payment Due Day.
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <dialog id="payment-drilldown-modal" class="modal">
+        <div class="modal-box w-11/12 max-w-5xl">
+            <form method="dialog">
+                <button class="btn btn-sm btn-circle btn-ghost absolute right-2 top-2" aria-label="Close">✕</button>
+            </form>
+            <div id="payment-drilldown-content" data-modal-content="payment-drilldown-modal">
+                <div class="py-8 text-center text-base-content/60">Select an estimated payment amount to view included transactions.</div>
+            </div>
+        </div>
+        <form method="dialog" class="modal-backdrop">
+            <button>close</button>
+        </form>
+    </dialog>
+</div>
+<!-- Edit Modal (account settings, incl. the payment link: UI-5) -->
+<dialog id="edit-modal" class="modal">
+    <div class="modal-box" id="edit-modal-content" data-modal-content="edit-modal">
+        Loading...
+    </div>
+    <form method="dialog" class="modal-backdrop">
+        <button>close</button>
+    </form>
+</dialog>
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ static_url('js/account-form.js') }}"></script>
+{# The drilldown dialog opens from drilldown-modal.js (UI-32). #}
+{% endblock %}

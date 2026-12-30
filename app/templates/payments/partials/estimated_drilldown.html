@@ -1,0 +1,71 @@
+<div class="space-y-4">
+    <div>
+        <h3 class="text-lg font-semibold">{{ account.name }} Estimated Payment</h3>
+        <p class="text-sm text-base-content/70">
+            Due {{ due_date.strftime('%b %d, %Y') }}
+            · Statement window {{ statement_start.strftime('%b %d, %Y') }} to {{ statement_end.strftime('%b %d, %Y') }}
+        </p>
+    </div>
+
+    <div class="stats stats-vertical sm:stats-horizontal shadow bg-base-100 w-full">
+        <div class="stat">
+            <div class="stat-title">Raw Net Statement Amount</div>
+            <div class="stat-value text-sm {% if net_amount >= 0 %}text-success{% else %}text-error{% endif %}">
+                {{ net_amount|money(sign=True) }}
+            </div>
+        </div>
+        <div class="stat">
+            <div class="stat-title">Normalized Due Impact Total</div>
+            <div class="stat-value text-sm {% if normalized_total >= 0 %}text-warning{% else %}text-success{% endif %}">
+                {{ normalized_total|money(sign=True) }}
+            </div>
+        </div>
+        <div class="stat">
+            <div class="stat-title">Estimated Due</div>
+            <div class="stat-value text-sm {% if estimated_due > 0 %}text-warning{% else %}text-success{% endif %}">
+                {{ estimated_due|money }}
+            </div>
+        </div>
+    </div>
+
+    <p class="text-xs text-base-content/70">
+        Modal normalization: charges increase due (+), credits/refunds reduce due (-).
+    </p>
+
+    <div class="overflow-x-auto">
+        <table class="table table-sm">
+            <thead>
+                <tr>
+                    <th>Date</th>
+                    <th>Description</th>
+                    <th class="text-right">Raw Amount</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for row in normalized_rows %}
+                <tr>
+                    <td>{{ row.date }}</td>
+                    <td>{{ row.description }}</td>
+                    <td class="text-right {% if row.raw_amount >= 0 %}text-success{% else %}text-error{% endif %}">
+                        {{ row.raw_amount|money(sign=True) }}
+                    </td>
+                </tr>
+                {% else %}
+                <tr>
+                    <td colspan="3" class="text-center text-base-content/70">No transactions in this statement window.</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+            <tfoot>
+                <tr>
+                    <th colspan="2" class="text-right">Sum of New Charges</th>
+                    <th class="text-right text-warning">{{ total_new_charges|money }}</th>
+                </tr>
+                <tr>
+                    <th colspan="2" class="text-right">Sum of Payments/Credits</th>
+                    <th class="text-right text-success">{{ total_payments_credits|money }}</th>
+                </tr>
+            </tfoot>
+        </table>
+    </div>
+</div>

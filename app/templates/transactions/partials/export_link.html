@@ -1,0 +1,9 @@
+{# Exports what the list shows (UI-33). Sent out-of-band with every list
+   update, including the filter form's own submit, which doesn't replace the form. #}
+<a id="transactions-export" href="{{ export_url }}" class="btn btn-outline btn-sm ml-auto"{% if export_oob %} hx-swap-oob="true"{% endif %}
+   title="Export the transactions matching these filters (hidden ones and disabled accounts included)">
+    <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden="true">
+        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
+    </svg>
+    Export CSV
+</a>

@@ -1,0 +1,78 @@
+<div id="transactions-filters" class="card bg-base-100 shadow"{% if oob_filters %} hx-swap-oob="true"{% endif %}>
+    <div class="card-body">
+        <form id="transactions-filter-form" hx-get="/transactions" hx-trigger="submit, input changed delay:400ms from:#filter-search, search from:#filter-search" hx-target="#transactions-content" hx-swap="outerHTML" hx-push-url="true" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-7 gap-4">
+            {# Applying filters keeps the sort (UI-16). #}
+            {% if filters.sort %}<input type="hidden" name="sort" value="{{ filters.sort }}" />{% endif %}
+            {% if filters.dir %}<input type="hidden" name="dir" value="{{ filters.dir }}" />{% endif %}
+            <div class="form-control">
+                <label class="label">
+                    <span class="label-text">Search</span>
+                </label>
+                <input aria-label="Search" type="search" id="filter-search" name="search" value="{{ filters.search or '' }}" placeholder="Search..." class="input input-bordered input-sm" />
+            </div>
+            <div class="form-control">
+                <label class="label">
+                    <span class="label-text">Account</span>
+                </label>
+                <select aria-label="Account" id="filter-account" name="account_id" class="select select-bordered select-sm">
+                    <option value="">All Accounts</option>
+                    {% for account in accounts %}
+                    <option value="{{ account.id }}" {% if filters.account_id == account.id|string %}selected{% endif %}>{{ account.name }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="form-control">
+                <label class="label">
+                    <span class="label-text">Category</span>
+                </label>
+                <select aria-label="Category" id="filter-category" name="category_id" class="select select-bordered select-sm">
+                    <option value="">All Categories</option>
+                    <option value="uncategorized" {% if filters.category_id == 'uncategorized' %}selected{% endif %}>Uncategorized</option>
+                    <option value="income" {% if filters.category_id == 'income' %}selected{% endif %}>Income (quick filter)</option>
+                    <option value="investments" {% if filters.category_id == 'investments' %}selected{% endif %}>Investments (quick filter)</option>
+                    {% for category in categories %}
+                    <option value="{{ category.id }}" {% if filters.category_id == category.id|string %}selected{% endif %}>{{ category.name }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="form-control">
+                <label class="label">
+                    <span class="label-text">Type</span>
+                </label>
+                <select aria-label="Type" id="filter-transfer" name="transfer" class="select select-bordered select-sm">
+                    <option value="">All types</option>
+                    <option value="only" {% if filters.transfer == 'only' %}selected{% endif %}>Transfers only</option>
+                    <option value="exclude" {% if filters.transfer == 'exclude' %}selected{% endif %}>Not transfers</option>
+                </select>
+            </div>
+            <div class="form-control">
+                <label class="label" for="filter-amount">
+                    <span class="label-text">Amount</span>
+                </label>
+                {# The Expenses quick filter's value, so Apply keeps it and it can be changed here (UI-3). #}
+                <select id="filter-amount" name="amount_type" class="select select-bordered select-sm">
+                    <option value="">All amounts</option>
+                    <option value="expenses" {% if filters.amount_type == 'expenses' %}selected{% endif %}>Money out</option>
+                    <option value="income" {% if filters.amount_type == 'income' %}selected{% endif %}>Money in</option>
+                </select>
+            </div>
+            <div class="form-control">
+                <label class="label">
+                    <span class="label-text">From Date</span>
+                </label>
+                <input aria-label="From Date" type="date" id="filter-start" name="start_date" value="{{ filters.start_date or '' }}" class="input input-bordered input-sm" />
+            </div>
+            <div class="form-control">
+                <label class="label">
+                    <span class="label-text">To Date</span>
+                </label>
+                <input aria-label="To Date" type="date" id="filter-end" name="end_date" value="{{ filters.end_date or '' }}" class="input input-bordered input-sm" />
+            </div>
+            <div class="flex items-end gap-2 lg:col-span-7">
+                <button type="submit" class="btn btn-primary btn-sm">Apply Filters</button>
+                <a href="/transactions" class="btn btn-ghost btn-sm">Clear</a>
+                {% set export_oob = false %}{% include "transactions/partials/export_link.html" %}
+            </div>
+        </form>
+    </div>
+</div>

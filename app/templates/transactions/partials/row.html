@@ -1,0 +1,86 @@
+<tr id="txn-{{ transaction.id }}" class="{% if transaction.is_hidden %}opacity-40{% endif %}">
+    <td>
+        <input type="checkbox" class="checkbox checkbox-sm txn-select" name="transaction_ids" value="{{ transaction.id }}" aria-label="Select {{ transaction.description }}" />
+    </td>
+    <td class="whitespace-nowrap">{{ transaction.date }}</td>
+    <td>
+        <div class="font-medium"{% if transaction.original_description != transaction.description %} title="Bank's description: {{ transaction.original_description }}"{% endif %}>{{ transaction.description }}</div>
+        {% if transaction.notes %}<div class="text-xs text-base-content/70 whitespace-pre-line">{{ transaction.notes }}</div>{% endif %}
+        {% if transaction.is_manual_entry %}
+        <span class="badge badge-info badge-sm">Manual</span>
+        {% endif %}
+        {% if transaction.is_transfer %}
+        <span class="badge badge-ghost badge-sm">Transfer</span>
+        {% endif %}
+        {% if transaction.is_hidden %}
+        <span class="badge badge-warning badge-sm">Hidden</span>
+        {% endif %}
+        {# Phones: account and category under the description (UI-15). #}
+        <div class="text-xs text-base-content/60 md:hidden">{{ transaction.account }} · {{ transaction.category or "Uncategorized" }}</div>
+    </td>
+    <td class="hidden md:table-cell">{{ transaction.account }}</td>
+    <td class="hidden md:table-cell max-w-[18rem]">
+        {% if transaction.category %}
+        <span class="badge h-auto max-w-full whitespace-normal break-words py-1 text-left leading-tight">{{ transaction.category }}</span>
+        {% else %}
+        <span class="text-base-content/50">—</span>
+        {% endif %}
+    </td>
+    <td class="text-right whitespace-nowrap {% if transaction.amount >= 0 %}text-success{% else %}text-error{% endif %}">
+        {{ transaction.amount|money }}
+    </td>
+    <td>
+        <div class="flex gap-1">
+            <button
+                class="btn btn-ghost btn-xs"
+                hx-get="/transactions/{{ transaction.id }}/edit"
+                hx-target="#txn-{{ transaction.id }}"
+                hx-swap="outerHTML"
+            >
+                Edit
+            </button>
+            {# UI-41 #}
+            <a class="btn btn-ghost btn-xs" href="/categories/rules/new?txn={{ transaction.id }}" title="Create a categorization rule from this transaction" aria-label="Create a rule from {{ transaction.description }}">Rule…</a>
+            {% if transaction.manually_categorized %}
+            <button
+                class="btn btn-ghost btn-xs"
+                hx-post="/transactions/{{ transaction.id }}/reset-category"
+                hx-target="#txn-{{ transaction.id }}"
+                hx-swap="outerHTML"
+                hx-confirm="Release this transaction back to auto-categorization? Its category may change."
+                title="Let matching rules manage this transaction's category again"
+            >
+                Reset to Auto
+            </button>
+            {% endif %}
+            {% if transaction.is_manual_entry %}
+            <button
+                class="btn btn-ghost btn-xs text-error"
+                hx-post="/transactions/{{ transaction.id }}/delete"
+                hx-swap="none"
+                hx-confirm="Delete this manual transaction?"
+            >
+                Delete
+            </button>
+            {% endif %}
+            <button
+                class="btn btn-ghost btn-xs"
+                hx-post="/transactions/{{ transaction.id }}/toggle-hidden"
+                hx-target="#txn-{{ transaction.id }}"
+                hx-swap="outerHTML"
+                title="{% if transaction.is_hidden %}Show{% else %}Hide{% endif %}"
+            >
+                {% if transaction.is_hidden %}
+                <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" />
+                </svg>
+                {% else %}
+                <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13.875 18.825A10.05 10.05 0 0112 19c-4.478 0-8.268-2.943-9.543-7a9.97 9.97 0 011.563-3.029m5.858.908a3 3 0 114.243 4.243M9.878 9.878l4.242 4.242M9.88 9.88l-3.29-3.29m7.532 7.532l3.29 3.29M3 3l3.59 3.59m0 0A9.953 9.953 0 0112 5c4.478 0 8.268 2.943 9.543 7a10.025 10.025 0 01-4.132 5.411m0 0L21 21" />
+                </svg>
+                {% endif %}
+            </button>
+        </div>
+    </td>
+</tr>

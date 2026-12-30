@@ -1,0 +1,24 @@
+{% if ticker_breakdown %}
+<script>
+const portfolioTickerCtx = document.getElementById('portfolioTickerChart');
+if (portfolioTickerCtx) {
+    new Chart(portfolioTickerCtx, {
+        type: 'doughnut',
+        data: {
+            labels: [{% for item in ticker_breakdown %}{{ item.ticker|tojson }}{% if not loop.last %}, {% endif %}{% endfor %}],
+            datasets: [{
+                data: [{% for item in ticker_breakdown %}{{ item.amount }}{% if not loop.last %}, {% endif %}{% endfor %}],
+                backgroundColor: LanternColors.series.slice(),
+            }]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: {
+                legend: { position: 'right' }
+            }
+        }
+    });
+}
+</script>
+{% endif %}

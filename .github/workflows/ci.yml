@@ -1,0 +1,112 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  python:
+    name: Python tests (3.12 + Postgres 16)
+    # Pinned (not ubuntu-latest): this image ships PostgreSQL 16, which the step
+    # below starts. No service container, so no registry pull: anonymous pulls
+    # from shared runner IPs hit Docker Hub's rate limit (429) and then the AWS
+    # public mirror's data limit ("Data limit exceeded").
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    env:
+      # Real-Postgres tests (test_sync_postgres.py, the Postgres pass of
+      # test_page_smoke.py) skip without this. Each test uses its own schema.
+      TEST_DATABASE_URL: postgresql+asyncpg://test:test@localhost:5432/scratch
+    steps:
+      - name: Start the runner's preinstalled PostgreSQL 16
+        run: |
+          sudo systemctl start postgresql.service
+          pg_isready --timeout=60
+          version="$(sudo -u postgres psql -tAc 'SHOW server_version')"; echo "PostgreSQL $version"
+          case "$version" in 16.*) ;; *) echo "::error::Expected PostgreSQL 16 (production runs 16), got $version"; exit 1 ;; esac
+          sudo -u postgres psql -v ON_ERROR_STOP=1 \
+            -c "CREATE ROLE test WITH LOGIN PASSWORD 'test' CREATEDB" \
+            -c "CREATE DATABASE scratch OWNER test"
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"  # pinned numpy 1.26 has no wheels for newer Pythons
+          cache: pip
+          cache-dependency-path: requirements.txt
+      - name: Install dependencies
+        run: pip install -r requirements.txt pytest==9.2.0 pytest-asyncio==1.5.0 aiosqlite==0.22.1 ruff==0.17.7
+
+      - name: Ruff (syntax errors and undefined names only)
+        run: ruff check --select E9,F63,F7,F82 --output-format github .
+
+      - name: Migrations have one head and round-trip (upgrade, downgrade base, upgrade)
+        env:
+          DATABASE_URL: postgresql+asyncpg://test:test@localhost:5432/roundtrip
+        run: |
+          PGPASSWORD="test" psql -h localhost -U test -d scratch -c "CREATE DATABASE roundtrip"
+          ENCRYPTION_KEY="$(python -c 'from cryptography.fernet import Fernet; print(Fernet.generate_key().decode())')"
+          export ENCRYPTION_KEY
+          heads="$(alembic heads)"; echo "$heads"
+          test "$(echo "$heads" | wc -l)" -eq 1
+          alembic upgrade head
+          alembic downgrade base
+          alembic upgrade head
+          alembic current
+
+      - name: Pytest
+        run: pytest -q -rs
+
+  javascript:
+    name: JS tests and vendored assets
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+      - name: JS unit tests
+        run: node --test tests/*.test.cjs
+      - name: Vendored assets match a rebuild
+        run: |
+          npm ci --ignore-scripts --no-audit --no-fund
+          npm run build:assets
+          if ! git diff --quiet -- app/static/vendor; then
+            git diff --stat -- app/static/vendor
+            echo "::error::app/static/vendor is stale. Run 'npm ci --ignore-scripts && npm run build:assets' and commit the result."
+            exit 1
+          fi
+
+  audit:
+    name: Dependency audit
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    # Fails on any known vulnerability in requirements.txt. To fix one, bump just
+    # that package: pip-compile --upgrade-package <name> (see README).
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install pip-audit==2.10.1
+      - name: pip-audit
+        run: |
+          status=0
+          pip-audit -r requirements.txt --disable-pip --no-deps --progress-spinner off > audit.txt 2>&1 || status=$?
+          cat audit.txt
+          { echo '### pip-audit'; echo '```'; cat audit.txt; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+          if [ "$status" -ne 0 ]; then
+            found="$(grep -m1 '^Found' audit.txt || echo 'pip-audit failed; see the job log')"
+            echo "::error title=pip-audit::$found. See the job summary."
+            exit "$status"
+          fi

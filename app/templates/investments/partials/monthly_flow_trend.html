@@ -1,0 +1,20 @@
+<div class="card bg-base-100 shadow">
+    <div class="card-body">
+        <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+            <h2 class="card-title">Monthly Contribution Trend (Breakdown)</h2>
+            {% if monthly_flow_trend.start and monthly_flow_trend.end %}
+            <span class="text-xs text-base-content/70">{{ monthly_flow_trend.start }} to {{ monthly_flow_trend.end }}</span>
+            {% endif %}
+        </div>
+        {% if monthly_flow_trend.points %}
+        <div class="h-72 mt-2">
+            <canvas id="monthlyFlowTrendChart"></canvas>
+        </div>
+        <p class="text-xs text-base-content/60 mt-2">
+            HYSA Savings is counted from contribution transactions in accounts with type "Savings".
+        </p>
+        {% else %}
+        <p class="text-base-content/70">Not enough categorized transaction flow history to chart yet.</p>
+        {% endif %}
+    </div>
+</div>

@@ -1,0 +1,50 @@
+{% extends "base.html" %}
+
+{% block chart_scripts %}{% include "partials/chart_scripts.html" %}{% endblock %}
+
+{% block title %}Investments - {{ app_name }}{% endblock %}
+
+{% block content %}
+<div class="space-y-6">
+    {% include "investments/partials/header_controls.html" %}
+
+    {% if total_holdings == 0 %}
+    {% include "investments/partials/empty_state.html" %}
+    {% else %}
+    {% include "investments/partials/stats.html" %}
+    {% include "investments/partials/data_quality.html" %}
+    {% include "investments/partials/account_performance_chart.html" %}
+    {% include "investments/partials/monthly_flow_trend.html" %}
+    {% include "investments/partials/account_performance_table.html" %}
+    {% include "investments/partials/allocation_ticker.html" %}
+    {% include "investments/partials/allocation_class.html" %}
+    {% include "investments/partials/top_holdings_performance.html" %}
+    {% include "investments/partials/accounts_with_holdings.html" %}
+    {% include "investments/partials/all_holdings.html" %}
+
+    <dialog id="investment-flow-drilldown-modal" class="modal">
+        <div class="modal-box w-11/12 max-w-5xl">
+            <form method="dialog">
+                <button class="btn btn-sm btn-circle btn-ghost absolute right-2 top-2" aria-label="Close">✕</button>
+            </form>
+            <div id="investment-flow-drilldown-content" data-modal-content="investment-flow-drilldown-modal">
+                <div class="py-8 text-center text-base-content/60">
+                    Select contributions or withdrawals in the table to inspect included transactions.
+                </div>
+            </div>
+        </div>
+        <form method="dialog" class="modal-backdrop">
+            <button>close</button>
+        </form>
+    </dialog>
+    {% endif %}
+</div>
+{% endblock %}
+
+{% block scripts %}
+{% include "investments/partials/scripts_account_performance.html" %}
+{% include "investments/partials/scripts_monthly_flow_trend.html" %}
+{% include "investments/partials/scripts_ticker_chart.html" %}
+{% include "investments/partials/scripts_class_chart.html" %}
+{% include "investments/partials/scripts_page_interactions.html" %}
+{% endblock %}

@@ -1,0 +1,117 @@
+{% extends "base.html" %}
+
+{% block title %}{% if holding %}Edit Holding{% else %}Add Holding{% endif %} - {{ app_name }}{% endblock %}
+
+{% block content %}
+<div class="max-w-xl mx-auto space-y-6">
+    <div class="flex items-center gap-4">
+        <a href="/holdings/account/{{ account.id }}" class="btn btn-ghost btn-sm">
+            <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7" />
+            </svg>
+            Back
+        </a>
+        <h1 class="text-2xl font-bold">{% if holding %}Edit Holding{% else %}Add Holding{% endif %}</h1>
+    </div>
+
+    <div class="card bg-base-100 shadow">
+        <div class="card-body">
+            <form
+                {% if holding %}
+                hx-put="/holdings/{{ holding.id }}"
+                {% else %}
+                hx-post="/holdings/account/{{ account.id }}"
+                {% endif %}
+                hx-swap="none"
+            >
+                <div class="form-control mb-4">
+                    <label class="label">
+                        <span class="label-text">Price Source</span>
+                    </label>
+                    <select aria-label="Price Source" name="price_source" id="price_source" class="select select-bordered">
+                        <option value="yfinance" {% if not holding or holding.price_source == 'yfinance' %}selected{% endif %}>Yahoo Finance (stocks/ETFs/mutual funds)</option>
+                        <option value="tsp" {% if holding and holding.price_source == 'tsp' %}selected{% endif %}>TSP Funds (G/F/C/S/I/L)</option>
+                    </select>
+                    <label class="label">
+                        <span class="label-text-alt">Use TSP source for Thrift Savings Plan fund symbols.</span>
+                    </label>
+                </div>
+
+                <div class="form-control mb-4">
+                    <label class="label">
+                        <span class="label-text">Holding Type</span>
+                    </label>
+                    <select aria-label="Holding Type" name="holding_class" class="select select-bordered">
+                        {% for value, label in holding_class_options %}
+                        <option value="{{ value }}" {% if holding and holding.holding_class == value %}selected{% elif not holding and value == 'uncategorized' %}selected{% endif %}>{{ label }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+
+                <div class="form-control mb-4">
+                    <label class="label">
+                        <span class="label-text">Ticker Symbol</span>
+                    </label>
+                    <div class="flex gap-2">
+                        <input aria-label="Ticker Symbol"
+                            type="text"
+                            name="ticker"
+                            value="{{ holding.ticker if holding else '' }}"
+                            class="input input-bordered flex-1 uppercase"
+                            placeholder="AAPL"
+                            required
+                            {% if not holding %}
+                            hx-post="/holdings/validate-ticker"
+                            hx-trigger="blur"
+                            hx-include="closest form"
+                            hx-target="#ticker-status"
+                            hx-swap="innerHTML"
+                            {% endif %}
+                        />
+                    </div>
+                    <div id="ticker-status" class="mt-2"></div>
+                </div>
+
+                <div class="form-control mb-4">
+                    <label class="label">
+                        <span class="label-text">Number of Shares</span>
+                    </label>
+                    <input aria-label="Number of Shares"
+                        type="number"
+                        name="shares"
+                        value="{{ holding.shares if holding else '' }}"
+                        class="input input-bordered"
+                        step="0.000001"
+                        placeholder="100"
+                        required
+                    />
+                </div>
+
+                <div class="form-control mb-4">
+                    <label class="label">
+                        <span class="label-text">Total Cost Basis (optional)</span>
+                    </label>
+                    <input aria-label="Total Cost Basis (optional)"
+                        type="number"
+                        name="cost_basis"
+                        value="{{ holding.cost_basis if holding and holding.cost_basis else '' }}"
+                        class="input input-bordered"
+                        step="0.01"
+                        placeholder="15000.00"
+                    />
+                    <label class="label">
+                        <span class="label-text-alt">Total amount you paid for these shares</span>
+                    </label>
+                </div>
+
+                <div class="card-actions justify-end mt-6">
+                    <a href="/holdings/account/{{ account.id }}" class="btn btn-ghost">Cancel</a>
+                    <button type="submit" class="btn btn-primary">
+                        {% if holding %}Save Changes{% else %}Add Holding{% endif %}
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+{% endblock %}

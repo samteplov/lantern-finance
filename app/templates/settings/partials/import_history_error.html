@@ -1,0 +1,14 @@
+<div class="alert alert-error">
+    <div class="space-y-1">
+        <div class="font-semibold">History import failed.</div>
+        <div class="text-sm">{{ error }}</div>
+        {% if errors %}
+        <div class="text-xs">
+            Details:
+            {% for item in errors %}
+            <div>{{ item }}</div>
+            {% endfor %}
+        </div>
+        {% endif %}
+    </div>
+</div>

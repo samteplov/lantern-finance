@@ -1,0 +1,100 @@
+<!-- Quick Filters: each changes its own filter and keeps the rest (UI-3) -->
+<div class="flex flex-wrap gap-2 items-center">
+    <span class="text-sm text-base-content/70 mr-2">Quick filters:</span>
+
+    <!-- Date Range Filters -->
+    {% set this_month_start = today.replace(day=1).isoformat() %}
+    {% set this_month_end = today.isoformat() %}
+    {% set is_this_month = filters.start_date|string == this_month_start and filters.end_date|string == this_month_end %}
+    <button
+        class="btn btn-sm {% if is_this_month %}btn-primary{% else %}btn-outline{% endif %}"
+        hx-get="{{ quick_url(start_date=None, end_date=None) if is_this_month else quick_url(start_date=this_month_start, end_date=this_month_end) }}"
+        hx-target="#transactions-content"
+        hx-swap="outerHTML"
+        hx-push-url="true"
+    >
+        This Month
+    </button>
+
+    {% set is_last_month = filters.start_date|string == prev_month_start.isoformat() and filters.end_date|string == prev_month_end.isoformat() %}
+    <button
+        class="btn btn-sm {% if is_last_month %}btn-primary{% else %}btn-outline{% endif %}"
+        hx-get="{{ quick_url(start_date=None, end_date=None) if is_last_month else quick_url(start_date=prev_month_start.isoformat(), end_date=prev_month_end.isoformat()) }}"
+        hx-target="#transactions-content"
+        hx-swap="outerHTML"
+        hx-push-url="true"
+    >
+        Last Month
+    </button>
+
+    {% set thirty_days_ago = (today - timedelta(days=30)).isoformat() %}
+    {% set is_30_days = filters.start_date|string == thirty_days_ago and filters.end_date|string == today.isoformat() %}
+    <button
+        class="btn btn-sm {% if is_30_days %}btn-primary{% else %}btn-outline{% endif %}"
+        hx-get="{{ quick_url(start_date=None, end_date=None) if is_30_days else quick_url(start_date=thirty_days_ago, end_date=today.isoformat()) }}"
+        hx-target="#transactions-content"
+        hx-swap="outerHTML"
+        hx-push-url="true"
+    >
+        Last 30 Days
+    </button>
+
+    {% set sixty_days_ago = (today - timedelta(days=60)).isoformat() %}
+    {% set is_60_days = filters.start_date|string == sixty_days_ago and filters.end_date|string == today.isoformat() %}
+    <button
+        class="btn btn-sm {% if is_60_days %}btn-primary{% else %}btn-outline{% endif %}"
+        hx-get="{{ quick_url(start_date=None, end_date=None) if is_60_days else quick_url(start_date=sixty_days_ago, end_date=today.isoformat()) }}"
+        hx-target="#transactions-content"
+        hx-swap="outerHTML"
+        hx-push-url="true"
+    >
+        Last 60 Days
+    </button>
+
+    <div class="divider divider-horizontal mx-1"></div>
+
+    <!-- Type Filters -->
+    {% set is_expenses = filters.amount_type == 'expenses' %}
+    <button
+        class="btn btn-sm {% if is_expenses %}btn-error{% else %}btn-outline{% endif %}"
+        hx-get="{{ quick_url(amount_type=None if is_expenses else 'expenses') }}"
+        hx-target="#transactions-content"
+        hx-swap="outerHTML"
+        hx-push-url="true"
+    >
+        Expenses
+    </button>
+
+    {% set is_income = filters.category_id == 'income' %}
+    <button
+        class="btn btn-sm {% if is_income %}btn-success{% else %}btn-outline{% endif %}"
+        hx-get="{{ quick_url(category_id=None if is_income else 'income') }}"
+        hx-target="#transactions-content"
+        hx-swap="outerHTML"
+        hx-push-url="true"
+    >
+        Income
+    </button>
+
+    {% set is_investments = filters.category_id == 'investments' %}
+    <button
+        class="btn btn-sm {% if is_investments %}btn-primary{% else %}btn-outline{% endif %}"
+        hx-get="{{ quick_url(category_id=None if is_investments else 'investments') }}"
+        hx-target="#transactions-content"
+        hx-swap="outerHTML"
+        hx-push-url="true"
+    >
+        Investments
+    </button>
+
+    {% set is_uncategorized = filters.category_id == 'uncategorized' %}
+    <button
+        class="btn btn-sm {% if is_uncategorized %}btn-warning{% else %}btn-outline{% endif %}"
+        hx-get="{{ quick_url(category_id=None if is_uncategorized else 'uncategorized') }}"
+        hx-target="#transactions-content"
+        hx-swap="outerHTML"
+        hx-push-url="true"
+    >
+        Uncategorized
+    </button>
+</div>

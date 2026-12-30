@@ -1,0 +1,180 @@
+<h3 class="font-bold text-lg mb-4">Edit Account</h3>
+<form
+    hx-put="/accounts/{{ account.id }}"
+    {% if refresh_after_save %}hx-swap="none"{% else %}hx-target="#account-{{ account.id }}"
+    hx-swap="outerHTML"{% endif %}
+    data-dialog-form
+    data-account-form
+>
+    {% if refresh_after_save %}<input type="hidden" name="after_save" value="refresh" />{% endif %}
+    <div class="alert alert-error text-sm mb-4 hidden" role="alert" data-dialog-form-error></div>
+
+    <div class="form-control mb-4">
+        <label class="label">
+            <span class="label-text">Name</span>
+        </label>
+        <input aria-label="Name" type="text" name="name" value="{{ account.name }}" class="input input-bordered" required />
+    </div>
+
+    <div class="form-control mb-4">
+        <label class="label">
+            <span class="label-text">Account Type</span>
+        </label>
+        <select aria-label="Account Type" name="account_type" class="select select-bordered">
+            <option value="checking" {% if account.account_type.value == 'checking' %}selected{% endif %}>Checking</option>
+            <option value="savings" {% if account.account_type.value == 'savings' %}selected{% endif %}>Savings</option>
+            <option value="credit_card" {% if account.account_type.value == 'credit_card' %}selected{% endif %}>Credit Card</option>
+            <option value="investment" {% if account.account_type.value == 'investment' %}selected{% endif %}>Investment</option>
+            <option value="loan" {% if account.account_type.value == 'loan' %}selected{% endif %}>Loan</option>
+            <option value="real_estate" {% if account.account_type.value == 'real_estate' %}selected{% endif %}>Real Estate</option>
+            <option value="other" {% if account.account_type.value == 'other' %}selected{% endif %}>Other</option>
+        </select>
+    </div>
+
+    <div class="form-control mb-4">
+        <label class="label cursor-pointer justify-start gap-4">
+            <input type="checkbox" name="is_asset" value="true" {% if account.is_asset %}checked{% endif %} class="checkbox" />
+            <span class="label-text">This is an asset (increases net worth)</span>
+        </label>
+    </div>
+
+    <div class="form-control mb-4">
+        <label class="label cursor-pointer justify-start gap-4">
+            <input type="checkbox" name="is_active" value="true" {% if account.is_active %}checked{% endif %} class="checkbox" />
+            <span class="label-text">Include in calculations</span>
+        </label>
+    </div>
+
+    <div class="form-control mb-4">
+        <label class="label cursor-pointer justify-start gap-4">
+            <input type="checkbox" name="show_transactions" value="true" {% if account.show_transactions %}checked{% endif %} class="checkbox" />
+            <span class="label-text">Show transactions on transactions page</span>
+        </label>
+    </div>
+
+    <div class="divider text-xs">Asset Classification</div>
+
+    <div class="form-control mb-4">
+        <label class="label">
+            <span class="label-text">Asset Class</span>
+        </label>
+        <select aria-label="Asset Class" name="asset_class" class="select select-bordered">
+            <option value="cash" {% if account.asset_class.value == 'cash' %}selected{% endif %}>Cash</option>
+            <option value="stocks" {% if account.asset_class.value == 'stocks' %}selected{% endif %}>Stocks</option>
+            <option value="bonds" {% if account.asset_class.value == 'bonds' %}selected{% endif %}>Bonds</option>
+            <option value="real_estate" {% if account.asset_class.value == 'real_estate' %}selected{% endif %}>Real Estate</option>
+            <option value="crypto" {% if account.asset_class.value == 'crypto' %}selected{% endif %}>Crypto</option>
+            <option value="commodities" {% if account.asset_class.value == 'commodities' %}selected{% endif %}>Commodities</option>
+            <option value="mixed" {% if account.asset_class.value == 'mixed' %}selected{% endif %}>Mixed</option>
+            <option value="other" {% if account.asset_class.value == 'other' %}selected{% endif %}>Other</option>
+            <option value="not_applicable" {% if account.asset_class.value == 'not_applicable' %}selected{% endif %}>Not Applicable</option>
+        </select>
+    </div>
+
+    <div class="form-control mb-4">
+        <label class="label cursor-pointer justify-start gap-4">
+            <input type="checkbox" name="is_liquid" value="true" {% if account.is_liquid %}checked{% endif %} class="checkbox" />
+            <span class="label-text">Liquid asset (easily accessible cash)</span>
+        </label>
+    </div>
+
+    <div class="form-control mb-4">
+        <label class="label cursor-pointer justify-start gap-4">
+            <input type="checkbox" name="is_retirement" value="true" {% if account.is_retirement %}checked{% endif %} class="checkbox" />
+            <span class="label-text">Retirement account (401k, IRA, etc.)</span>
+        </label>
+    </div>
+
+    <div class="form-control mb-4">
+        {# Marks this form as having the field, so an older form without it
+           keeps the saved value instead of unticking it. #}
+        <input type="hidden" name="contributions_from_paycheck_field" value="1" />
+        <label class="label cursor-pointer justify-start gap-4">
+            <input type="checkbox" name="contributions_from_paycheck" value="true" {% if account.contributions_from_paycheck %}checked{% endif %} class="checkbox" />
+            <span class="label-text">Contributions come out of my paycheck (TSP, 401k)</span>
+        </label>
+        <label class="label pt-0">
+            <span class="label-text-alt">
+                Monthly Net doesn't subtract these, because the paycheck already arrived
+                without them. Leave it off for an IRA or brokerage account you fund from
+                checking, so those deposits reduce Net.
+            </span>
+        </label>
+    </div>
+
+    <div class="divider text-xs">Payments</div>
+
+    <div class="form-control mb-4">
+        <label class="label">
+            <span class="label-text">Payment Link (optional)</span>
+        </label>
+        <input aria-label="Payment Link (optional)"
+            type="url"
+            name="payment_url"
+            value="{{ account.payment_url if account.payment_url else '' }}"
+            class="input input-bordered"
+            placeholder="https://..."
+        />
+    </div>
+
+    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+        <div class="form-control mb-4">
+            <label class="label">
+                <span class="label-text">Payment Due Day</span>
+            </label>
+            <input aria-label="Payment Due Day"
+                type="number"
+                name="payment_due_day"
+                value="{{ account.payment_due_day if account.payment_due_day else '' }}"
+                class="input input-bordered"
+                min="1"
+                max="31"
+                placeholder="e.g., 5"
+            />
+            <label class="label">
+                <span class="label-text-alt">Day of month payment is due</span>
+            </label>
+        </div>
+
+        <div class="form-control mb-4">
+            <label class="label">
+                <span class="label-text">Statement Close Day</span>
+            </label>
+            <input aria-label="Statement Close Day"
+                type="number"
+                name="statement_close_day"
+                value="{{ account.statement_close_day if account.statement_close_day else '' }}"
+                class="input input-bordered"
+                min="1"
+                max="31"
+                placeholder="e.g., 20"
+            />
+            <label class="label">
+                <span class="label-text-alt">Day of month statement closes</span>
+            </label>
+        </div>
+    </div>
+
+    <div class="form-control mb-4">
+        <label class="label">
+            <span class="label-text">Fixed Monthly Payment</span>
+        </label>
+        <input aria-label="Fixed Monthly Payment"
+            type="number"
+            name="fixed_monthly_payment"
+            value="{{ account.fixed_monthly_payment if account.fixed_monthly_payment is not none else '' }}"
+            class="input input-bordered"
+            min="0"
+            step="0.01"
+            placeholder="e.g., 1850.00"
+        />
+        <label class="label">
+            <span class="label-text-alt">Useful for mortgages, auto loans, and other fixed-payment accounts</span>
+        </label>
+    </div>
+
+    <div class="modal-action">
+        <button type="button" class="btn btn-ghost" onclick="document.getElementById('edit-modal').close()">Cancel</button>
+        <button type="submit" class="btn btn-primary">Save</button>
+    </div>
+</form>

@@ -1,0 +1,25 @@
+{# UI-18: delete a category, choosing where its transactions go. #}
+<h3 class="font-bold text-lg mb-4">Delete {{ category.name }}</h3>
+<form hx-delete="/categories/{{ category.id }}" hx-swap="none" hx-disabled-elt="find button[type='submit']" hx-disinherit="hx-disabled-elt" data-dialog-form>
+    <div class="alert alert-error text-sm mb-4 hidden" role="alert" data-dialog-form-error></div>
+    <ul class="list-disc pl-5 space-y-1 text-sm mb-4">
+        <li>{{ transaction_count }} transaction{{ "s" if transaction_count != 1 }} use this category.</li>
+        {% if rule_count %}<li>Its {{ rule_count }} rule{{ "s" if rule_count != 1 }} {{ "are" if rule_count != 1 else "is" }} deleted.</li>{% endif %}
+        {% if budget_count %}<li>Its {{ budget_count }} budget{{ "s" if budget_count != 1 }} {{ "are" if budget_count != 1 else "is" }} deleted.</li>{% endif %}
+        {% if child_count %}<li>{{ child_count }} subcategor{{ "ies become" if child_count != 1 else "y becomes" }} top-level.</li>{% endif %}
+    </ul>
+    {% if transaction_count %}
+    <label class="form-control mb-4">
+        <span class="label-text mb-1">Move its transactions to</span>
+        <select name="move_to" class="select select-bordered">
+            <option value="">Uncategorized</option>
+            {% for other in others %}<option value="{{ other.id }}">{{ other.name }}</option>{% endfor %}
+        </select>
+        <span class="label-text-alt mt-1 text-base-content/60">Moved transactions keep the new category when rules run again.</span>
+    </label>
+    {% endif %}
+    <div class="modal-action">
+        <button type="button" class="btn" onclick="this.closest('dialog').close()">Cancel</button>
+        <button type="submit" class="btn btn-error">Delete category</button>
+    </div>
+</form>

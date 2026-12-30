@@ -1,0 +1,40 @@
+{% include "properties/partials/rental_summary.html" %}
+<div class="card bg-base-100 shadow"><div class="card-body">
+  <h2 class="card-title">Lifetime return · as of today</h2>
+  <div class="stats stats-vertical lg:stats-horizontal">
+    <div class="stat"><div class="stat-title">Estimated total return</div><div class="stat-value text-2xl">{{ performance.total_return|money if performance.total_return is not none else 'Unavailable' }}</div></div>
+    <div class="stat"><div class="stat-title">Cumulative return on invested cash</div><div class="stat-value text-2xl">{{ '{:,.2f}%'.format(performance.roi) if performance.roi is not none else 'Unavailable' }}</div></div>
+    <div class="stat"><div class="stat-title">Recorded lifetime net cash flow</div><div class="stat-value text-2xl">{{ performance.net|money }}</div></div>
+  </div>
+  <p class="text-sm text-base-content/70">Total return = your current equity + recorded lifetime net cash flow − your initial cash investment. Return rate = total return ÷ (initial investment + recorded capital improvements). This is cumulative, not annualized; it includes unrealized equity and excludes selling costs and income taxes. Future transactions are excluded.</p>
+  <p class="text-sm text-base-content/70">Enter your initial investment in <a class="link" href="/properties/{{ property.id }}/edit" hx-boost="false">Edit Property</a> and assign the complete rental history for meaningful results. If a loan is linked, its balance is required. Transaction amounts must represent your share, not the whole property's cash flow.</p>
+</div></div>
+<div class="card bg-base-100 shadow"><div class="card-body">
+  <h2 class="card-title">Rental transactions · {{ year }}-{{ '%02d'|format(month) }}</h2>
+  <div class="overflow-x-auto"><table class="table">
+    <thead><tr><th>Date / description</th><th>Amount</th><th>Rental category</th><th>PDF receipts</th><th></th></tr></thead>
+    <tbody>{% for row in rental_rows %}{% set tx = row.transaction %}
+      <tr>
+        <td>{{ tx.date }}<br>{{ tx.display_description }}{% if tx.is_hidden or tx.is_transfer %}<br><span class="badge">Excluded from totals</span>{% endif %}</td>
+        <td>{{ tx.amount|money }}</td>
+        <td>{% if tx.amount < 0 or is_refund(tx) %}<form method="post" action="/properties/{{ property.id }}/transactions/{{ tx.id }}" class="flex gap-2">
+          <select name="expense_category" aria-label="Expense category for {{ tx.display_description }}" class="select select-bordered select-sm">{% for category in expense_categories %}<option {% if row.expense_category == category %}selected{% endif %}>{{ category }}</option>{% endfor %}</select><button class="btn btn-sm" type="submit">Save</button>
+        </form>{% if tx.amount > 0 %}<span class="badge badge-ghost badge-sm">Refund</span>{% endif %}{% else %}Rental income{% endif %}</td>
+        <td>{% for receipt in row.receipts %}<div class="flex gap-2 items-center"><a class="link" href="/properties/{{ property.id }}/receipts/{{ receipt.id }}" hx-boost="false" download>{{ receipt.filename }}</a><form method="post" action="/properties/{{ property.id }}/receipts/{{ receipt.id }}/delete" hx-confirm="{{ 'Delete the receipt ' ~ receipt.filename ~ '?' }}"><button type="submit" class="btn btn-ghost btn-xs" aria-label="Delete {{ receipt.filename }}">Delete</button></form></div>{% endfor %}
+          {% if tx.amount < 0 %}<form method="post" enctype="multipart/form-data" action="/properties/{{ property.id }}/transactions/{{ tx.id }}/receipts" class="space-y-2"><input type="file" name="receipt" accept="application/pdf,.pdf" required aria-label="PDF receipt for {{ tx.display_description }}" class="file-input file-input-bordered file-input-sm w-full"><button type="submit" class="btn btn-sm">Upload PDF</button><span class="text-xs">Up to 10 MB</span></form>{% endif %}
+        </td>
+        <td><form method="post" action="/properties/{{ property.id }}/transactions/{{ tx.id }}/remove" hx-confirm="Remove this property assignment and its receipts? The original transaction will remain."><button class="btn btn-ghost btn-sm" type="submit">Unassign</button></form></td>
+      </tr>
+    {% else %}<tr><td colspan="5">No transactions assigned for this month. Assign transactions below to start tracking.</td></tr>{% endfor %}</tbody>
+  </table></div>
+</div></div>
+<div class="card bg-base-100 shadow"><div class="card-body">
+  <h2 class="card-title">Assign existing transactions</h2>
+  <p class="text-sm text-base-content/70">Showing unassigned rental-category transactions for the selected month. Search a description to find transactions in any category. Each transaction can belong to one property. Add missing charges through the Transactions page, then assign them here.</p>
+  <form method="get" class="flex gap-2"><input type="hidden" name="year" value="{{ year }}"><input type="hidden" name="month" value="{{ month }}"><input class="input input-bordered flex-1" aria-label="Search unassigned transactions" name="search" value="{{ search }}" placeholder="Search transaction descriptions"><button class="btn" type="submit">Search</button></form>
+  <div class="overflow-x-auto"><table class="table"><thead><tr><th>Date</th><th>Description</th><th>Amount</th><th>Assign to this property</th></tr></thead><tbody>
+  {% for tx in candidates %}<tr><td>{{ tx.date }}</td><td>{{ tx.display_description }}</td><td>{{ tx.amount|money }}</td><td><form method="post" action="/properties/{{ property.id }}/transactions/{{ tx.id }}" class="flex gap-2">{% if tx.amount < 0 %}<select name="expense_category" aria-label="Rental category for {{ tx.display_description }}" class="select select-bordered select-sm">{% for category in expense_categories %}<option {% if category == 'Other' %}selected{% endif %}>{{ category }}</option>{% endfor %}</select>{% endif %}<button type="submit" class="btn btn-primary btn-sm">Assign</button></form></td></tr>
+  {% else %}<tr><td colspan="4">No matching unassigned transactions. Try another month or description.</td></tr>{% endfor %}
+  </tbody></table></div>
+  {% if more_candidates %}<p>Showing the first 100 matches. Narrow your search to find other transactions.</p>{% endif %}
+</div></div>

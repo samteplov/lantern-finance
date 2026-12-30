@@ -1,0 +1,40 @@
+<div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+    <div class="card bg-base-100 shadow">
+        <div class="card-body">
+            <h2 class="card-title">Allocation by Ticker</h2>
+            {% if ticker_breakdown %}
+            <div class="h-72">
+                <canvas id="portfolioTickerChart"></canvas>
+            </div>
+            {% else %}
+            <p class="text-base-content/70">No priced holdings available for allocation chart.</p>
+            {% endif %}
+        </div>
+    </div>
+
+    <div class="card bg-base-100 shadow">
+        <div class="card-body">
+            <h2 class="card-title">Top Positions</h2>
+            <div class="overflow-x-auto">
+                <table class="table table-sm">
+                    <thead>
+                        <tr>
+                            <th>Ticker</th>
+                            <th class="text-right">Value</th>
+                            <th class="text-right">% of Portfolio</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for item in ticker_breakdown[:10] %}
+                        <tr>
+                            <td class="font-medium">{{ item.ticker }}</td>
+                            <td class="text-right">{{ item.amount|money }}</td>
+                            <td class="text-right">{{ "{:.1f}".format((item.amount / total_known_value * 100) if total_known_value > 0 else 0) }}%</td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>

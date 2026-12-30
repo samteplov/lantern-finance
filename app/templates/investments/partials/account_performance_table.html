@@ -1,0 +1,122 @@
+<div class="card bg-base-100 shadow">
+    <div class="card-body">
+        <div class="flex items-center justify-between gap-2">
+            <h2 class="card-title">Investment Account Performance</h2>
+            {% if account_performance_start and account_performance_end %}
+            <span class="text-xs text-base-content/70">
+                {{ account_performance_start }} to {{ account_performance_end }}
+            </span>
+            {% endif %}
+        </div>
+        <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 mt-1">
+            <input aria-label="Search accounts"
+                id="account-performance-search"
+                type="text"
+                class="input input-bordered input-sm w-full sm:max-w-xs"
+                placeholder="Search account/institution..."
+            />
+            <span class="text-xs text-base-content/60">Click column headers to sort</span>
+        </div>
+        <div class="overflow-x-auto">
+            <table class="table table-sm" id="account-performance-table">
+                <thead>
+                    <tr>
+                        <th data-sort-key="account" data-sort-type="text" class="cursor-pointer">Account</th>
+                        <th data-sort-key="start" data-sort-type="number" class="text-right cursor-pointer">Start Balance</th>
+                        <th data-sort-key="end" data-sort-type="number" class="text-right cursor-pointer">End Balance</th>
+                        <th data-sort-key="contributions" data-sort-type="number" class="text-right text-success cursor-pointer">Contributions</th>
+                        <th data-sort-key="withdrawals" data-sort-type="number" class="text-right text-error cursor-pointer">Withdrawals</th>
+                        <th data-sort-key="net_contributions" data-sort-type="number" class="text-right cursor-pointer">Net Contributions</th>
+                        <th data-sort-key="gain_loss" data-sort-type="number" class="text-right cursor-pointer">Gain/Loss</th>
+                        <th data-sort-key="return_pct" data-sort-type="number" class="text-right cursor-pointer">Return %</th>
+                    </tr>
+                </thead>
+                <tbody id="account-performance-tbody">
+                    {% for row in account_performance_rows %}
+                    <tr
+                        data-search="{{ (row.name ~ ' ' ~ (row.institution or 'manual'))|lower }}"
+                        data-account="{{ row.name|lower }}"
+                        data-start="{{ row.start_balance if row.start_balance is not none else '' }}"
+                        data-end="{{ row.end_balance if row.end_balance is not none else '' }}"
+                        data-contributions="{{ row.contributions }}"
+                        data-withdrawals="{{ row.withdrawals }}"
+                        data-net_contributions="{{ row.net_contributions }}"
+                        data-gain_loss="{{ row.gain_loss if row.gain_loss is not none else '' }}"
+                        data-return_pct="{{ row.return_pct if row.return_pct is not none else '' }}"
+                    >
+                        <td>
+                            <div class="font-medium">{{ row.name }}</div>
+                            <div class="text-xs text-base-content/70">
+                                {{ row.institution or "Manual" }}
+                                {% if row.start_inferred %}
+                                <span class="badge badge-outline badge-xs ml-1">Partial Start</span>
+                                {% endif %}
+                            </div>
+                        </td>
+                        <td class="text-right">
+                            {% if row.start_balance is not none %}
+                            {{ row.start_balance|money }}
+                            {% else %}
+                            —
+                            {% endif %}
+                        </td>
+                        <td class="text-right">
+                            {% if row.end_balance is not none %}
+                            {{ row.end_balance|money }}
+                            {% else %}
+                            —
+                            {% endif %}
+                        </td>
+                        <td class="text-right">
+                            <button
+                                class="text-success hover:underline font-medium"
+                                hx-get="/investments/flows/drilldown?account_id={{ row.id }}&window={{ account_performance_window }}&flow=contribution"
+                                hx-target="#investment-flow-drilldown-content"
+                                hx-swap="innerHTML"
+                            >
+                                {{ row.contributions|money }}
+                            </button>
+                        </td>
+                        <td class="text-right">
+                            <button
+                                class="text-error hover:underline font-medium"
+                                hx-get="/investments/flows/drilldown?account_id={{ row.id }}&window={{ account_performance_window }}&flow=withdrawal"
+                                hx-target="#investment-flow-drilldown-content"
+                                hx-swap="innerHTML"
+                            >
+                                {{ row.withdrawals|money }}
+                            </button>
+                        </td>
+                        <td class="text-right {% if row.net_contributions >= 0 %}text-success{% else %}text-error{% endif %}">
+                            {{ row.net_contributions|money(sign=True) }}
+                        </td>
+                        <td class="text-right {% if row.gain_loss is not none and row.gain_loss >= 0 %}text-success{% elif row.gain_loss is not none %}text-error{% endif %}">
+                            {% if row.gain_loss is not none %}
+                            {{ row.gain_loss|money(sign=True) }}
+                            {% else %}
+                            —
+                            {% endif %}
+                        </td>
+                        <td class="text-right {% if row.return_pct is not none and row.return_pct >= 0 %}text-success{% elif row.return_pct is not none %}text-error{% endif %}">
+                            {% if row.return_pct is not none %}
+                            {% if row.return_pct >= 0 %}+{% endif %}{{ "{:.2f}".format(row.return_pct) }}%
+                            {% else %}
+                            —
+                            {% endif %}
+                        </td>
+                    </tr>
+                    {% else %}
+                    <tr>
+                        <td colspan="8" class="text-center text-base-content/70">No investment accounts found.</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        <p class="text-xs text-base-content/60">
+            Contributions/withdrawals are classified by each category's Investment Flow Type. Click the contribution/withdrawal totals to see included transactions.
+            Gain/Loss = End Balance - Start Balance - Net Contributions.
+            Return % uses a Modified Dietz-style approximation.
+        </p>
+    </div>
+</div>

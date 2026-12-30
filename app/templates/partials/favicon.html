@@ -1,0 +1,6 @@
+{# Tab and home-screen icons, shared by base.html and the login page. SVG for
+   browsers that take it, PNG for those that don't, and an opaque 180px tile for
+   iOS "Add to Home Screen". /favicon.ico is served too (app/main.py). #}
+<link rel="icon" type="image/svg+xml" href="{{ static_url('favicon.svg') }}">
+<link rel="icon" type="image/png" sizes="32x32" href="{{ static_url('favicon-32.png') }}">
+<link rel="apple-touch-icon" sizes="180x180" href="{{ static_url('apple-touch-icon.png') }}">

@@ -1,0 +1,21 @@
+<div class="stats stats-vertical sm:stats-horizontal shadow bg-base-100 w-full">
+    <div class="stat">
+        <div class="stat-title">Portfolio Value</div>
+        <div class="stat-value text-primary">{{ total_value|money }}</div>
+    </div>
+    <div class="stat">
+        <div class="stat-title">Price Coverage</div>
+        <div class="stat-value">{{ "{:.1f}".format(quality_summary.price_coverage_pct) }}%</div>
+        <div class="stat-desc">{{ priced_holdings }} of {{ total_holdings }} holdings priced</div>
+    </div>
+    <div class="stat">
+        <div class="stat-title">Holdings</div>
+        <div class="stat-value">{{ total_holdings }}</div>
+        <div class="stat-desc">{{ quality_summary.unpriced_holdings }} unpriced</div>
+    </div>
+    <div class="stat">
+        <div class="stat-title">Accounts</div>
+        <div class="stat-value">{{ account_summaries|length }}</div>
+        <div class="stat-desc">With holdings</div>
+    </div>
+</div>

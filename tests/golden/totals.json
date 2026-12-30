@@ -1,0 +1,1795 @@
+{
+ "annual.last_year": {
+  "accounts": [],
+  "asset_groups": [],
+  "cash_flow_sankey": {
+   "links": [
+    {
+     "amount": "4000.00",
+     "source": "income:b212c173-5104-5a0c-824b-5da37558c793",
+     "target": "income"
+    },
+    {
+     "amount": "200.00",
+     "source": "income",
+     "target": "spending"
+    },
+    {
+     "amount": "3800.00",
+     "source": "income",
+     "target": "surplus"
+    },
+    {
+     "amount": "200.00",
+     "source": "spending",
+     "target": "category:bbb24e64-08df-5fbb-ba0b-a4ef2e193bba"
+    }
+   ],
+   "nodes": [
+    {
+     "amount": "200.00",
+     "color": "#6B7280",
+     "column": 3,
+     "id": "category:bbb24e64-08df-5fbb-ba0b-a4ef2e193bba",
+     "label": "Groceries"
+    },
+    {
+     "amount": "4000.00",
+     "color": "#38b26b",
+     "column": 1,
+     "id": "income",
+     "label": "Income"
+    },
+    {
+     "amount": "4000.00",
+     "color": "#6B7280",
+     "column": 0,
+     "id": "income:b212c173-5104-5a0c-824b-5da37558c793",
+     "label": "Salary"
+    },
+    {
+     "amount": "200.00",
+     "color": "#e35d5d",
+     "column": 2,
+     "id": "spending",
+     "label": "Spending"
+    },
+    {
+     "amount": "3800.00",
+     "color": "#7fd1ae",
+     "column": 2,
+     "id": "surplus",
+     "label": "Surplus"
+    }
+   ],
+   "shortfall": "0",
+   "surplus": "3800.00",
+   "total_income": "4000.00",
+   "total_outflows": "200.00",
+   "total_saved": "0"
+  },
+  "categories": [
+   {
+    "amount": "200.0000",
+    "color": "#6B7280",
+    "id": "bbb24e64-08df-5fbb-ba0b-a4ef2e193bba",
+    "name": "Groceries"
+   }
+  ],
+  "count": 2,
+  "end": "2025-12-31",
+  "flows": {
+   "contribution": "0.0000",
+   "employer_match": "0.0000",
+   "net": "0.0000",
+   "withdrawal": "0.0000"
+  },
+  "income_less_spending": "3800.0000",
+  "income_sources": [
+   {
+    "amount": "4000.0000",
+    "color": "#6B7280",
+    "id": "b212c173-5104-5a0c-824b-5da37558c793",
+    "name": "Salary"
+   }
+  ],
+  "is_ytd": false,
+  "months": [
+   {
+    "contribution": "0.0000",
+    "employer_match": "0.0000",
+    "income": "0.0000",
+    "label": "Jan",
+    "spending": "0.0000",
+    "withdrawal": "0.0000"
+   },
+   {
+    "contribution": "0.0000",
+    "employer_match": "0.0000",
+    "income": "0.0000",
+    "label": "Feb",
+    "spending": "0.0000",
+    "withdrawal": "0.0000"
+   },
+   {
+    "contribution": "0.0000",
+    "employer_match": "0.0000",
+    "income": "0.0000",
+    "label": "Mar",
+    "spending": "0.0000",
+    "withdrawal": "0.0000"
+   },
+   {
+    "contribution": "0.0000",
+    "employer_match": "0.0000",
+    "income": "0.0000",
+    "label": "Apr",
+    "spending": "0.0000",
+    "withdrawal": "0.0000"
+   },
+   {
+    "contribution": "0.0000",
+    "employer_match": "0.0000",
+    "income": "0.0000",
+    "label": "May",
+    "spending": "0.0000",
+    "withdrawal": "0.0000"
+   },
+   {
+    "contribution": "0.0000",
+    "employer_match": "0.0000",
+    "income": "0.0000",
+    "label": "Jun",
+    "spending": "0.0000",
+    "withdrawal": "0.0000"
+   },
+   {
+    "contribution": "0.0000",
+    "employer_match": "0.0000",
+    "income": "0.0000",
+    "label": "Jul",
+    "spending": "0.0000",
+    "withdrawal": "0.0000"
+   },
+   {
+    "contribution": "0.0000",
+    "employer_match": "0.0000",
+    "income": "0.0000",
+    "label": "Aug",
+    "spending": "0.0000",
+    "withdrawal": "0.0000"
+   },
+   {
+    "contribution": "0.0000",
+    "employer_match": "0.0000",
+    "income": "0.0000",
+    "label": "Sep",
+    "spending": "0.0000",
+    "withdrawal": "0.0000"
+   },
+   {
+    "contribution": "0.0000",
+    "employer_match": "0.0000",
+    "income": "0.0000",
+    "label": "Oct",
+    "spending": "0.0000",
+    "withdrawal": "0.0000"
+   },
+   {
+    "contribution": "0.0000",
+    "employer_match": "0.0000",
+    "income": "0.0000",
+    "label": "Nov",
+    "spending": "0.0000",
+    "withdrawal": "0.0000"
+   },
+   {
+    "contribution": "0.0000",
+    "employer_match": "0.0000",
+    "income": "4000.0000",
+    "label": "Dec",
+    "spending": "200.0000",
+    "withdrawal": "0.0000"
+   }
+  ],
+  "start": "2025-01-01",
+  "total_income": "4000.0000",
+  "total_spending": "200.0000",
+  "year": 2025
+ },
+ "annual.this_year": {
+  "accounts": [
+   {
+    "account_type": "checking",
+    "asset_group": "cash",
+    "contribution": "400.0000",
+    "contributions_from_paycheck": false,
+    "employer_match": "0.0000",
+    "id": "15c9037b-c0af-5d94-9021-d1b1f531ffb5",
+    "institution": "Smoke Bank",
+    "is_retirement": false,
+    "name": "Checking",
+    "net": "400.0000",
+    "withdrawal": "0.0000"
+   },
+   {
+    "account_type": "savings",
+    "asset_group": "retirement",
+    "contribution": "100.0000",
+    "contributions_from_paycheck": true,
+    "employer_match": "0.0000",
+    "id": "3c378ad7-78d4-54cb-9f0c-38409fb327f8",
+    "institution": "Smoke Bank",
+    "is_retirement": true,
+    "name": "Retirement Savings",
+    "net": "100.0000",
+    "withdrawal": "0.0000"
+   },
+   {
+    "account_type": "investment",
+    "asset_group": "retirement",
+    "contribution": "500.0000",
+    "contributions_from_paycheck": true,
+    "employer_match": "250.0000",
+    "id": "86d99c75-558b-587c-aace-b9ac967a0054",
+    "institution": "Smoke Bank",
+    "is_retirement": true,
+    "name": "TSP",
+    "net": "670.0000",
+    "withdrawal": "80.0000"
+   },
+   {
+    "account_type": "investment",
+    "asset_group": "stocks",
+    "contribution": "200.0000",
+    "contributions_from_paycheck": false,
+    "employer_match": "0.0000",
+    "id": "bf38003e-acd4-582e-8a7c-1ea753de899f",
+    "institution": "Smoke Bank",
+    "is_retirement": false,
+    "name": "Brokerage",
+    "net": "200.0000",
+    "withdrawal": "0.0000"
+   }
+  ],
+  "asset_groups": [
+   {
+    "contribution": "400.0000",
+    "employer_match": "0.0000",
+    "id": "cash",
+    "name": "Cash",
+    "net": "400.0000",
+    "withdrawal": "0.0000"
+   },
+   {
+    "contribution": "600.0000",
+    "employer_match": "250.0000",
+    "id": "retirement",
+    "name": "Retirement",
+    "net": "770.0000",
+    "withdrawal": "80.0000"
+   },
+   {
+    "contribution": "200.0000",
+    "employer_match": "0.0000",
+    "id": "stocks",
+    "name": "Brokerage / stocks",
+    "net": "200.0000",
+    "withdrawal": "0.0000"
+   }
+  ],
+  "cash_flow_sankey": {
+   "links": [
+    {
+     "amount": "4000.00",
+     "source": "income:b212c173-5104-5a0c-824b-5da37558c793",
+     "target": "income"
+    },
+    {
+     "amount": "2100.00",
+     "source": "income:ca014b73-5741-5859-a2b6-c84872991047",
+     "target": "income"
+    },
+    {
+     "amount": "600.00",
+     "source": "payroll",
+     "target": "saved"
+    },
+    {
+     "amount": "250.00",
+     "source": "employer",
+     "target": "saved"
+    },
+    {
+     "amount": "1064.62",
+     "source": "income",
+     "target": "spending"
+    },
+    {
+     "amount": "600.00",
+     "source": "income",
+     "target": "saved"
+    },
+    {
+     "amount": "4435.38",
+     "source": "income",
+     "target": "surplus"
+    },
+    {
+     "amount": "655.50",
+     "source": "spending",
+     "target": "category:uncategorized"
+    },
+    {
+     "amount": "300.00",
+     "source": "spending",
+     "target": "category:00a32c72-3512-5a1a-9858-96bdd6b22bba"
+    },
+    {
+     "amount": "109.12",
+     "source": "spending",
+     "target": "category:bbb24e64-08df-5fbb-ba0b-a4ef2e193bba"
+    },
+    {
+     "amount": "600.00",
+     "source": "saved",
+     "target": "saved:retirement"
+    },
+    {
+     "amount": "250.00",
+     "source": "saved",
+     "target": "saved:employer_match"
+    },
+    {
+     "amount": "600.00",
+     "source": "saved",
+     "target": "saved:brokerage"
+    }
+   ],
+   "nodes": [
+    {
+     "amount": "300.00",
+     "color": "#6B7280",
+     "column": 3,
+     "id": "category:00a32c72-3512-5a1a-9858-96bdd6b22bba",
+     "label": "Rental Repairs"
+    },
+    {
+     "amount": "109.12",
+     "color": "#6B7280",
+     "column": 3,
+     "id": "category:bbb24e64-08df-5fbb-ba0b-a4ef2e193bba",
+     "label": "Groceries"
+    },
+    {
+     "amount": "655.50",
+     "color": "#9CA3AF",
+     "column": 3,
+     "id": "category:uncategorized",
+     "label": "Uncategorized"
+    },
+    {
+     "amount": "250.00",
+     "color": "#3fb6c6",
+     "column": 0,
+     "id": "employer",
+     "label": "Employer match"
+    },
+    {
+     "amount": "6100.00",
+     "color": "#38b26b",
+     "column": 1,
+     "id": "income",
+     "label": "Income"
+    },
+    {
+     "amount": "4000.00",
+     "color": "#6B7280",
+     "column": 0,
+     "id": "income:b212c173-5104-5a0c-824b-5da37558c793",
+     "label": "Salary"
+    },
+    {
+     "amount": "2100.00",
+     "color": "#6B7280",
+     "column": 0,
+     "id": "income:ca014b73-5741-5859-a2b6-c84872991047",
+     "label": "Rent Income"
+    },
+    {
+     "amount": "600.00",
+     "color": "#8fb4e6",
+     "column": 0,
+     "id": "payroll",
+     "label": "Payroll deductions"
+    },
+    {
+     "amount": "1450.00",
+     "color": "#f2b544",
+     "column": 2,
+     "id": "saved",
+     "label": "Saved & invested"
+    },
+    {
+     "amount": "600.00",
+     "color": "#38b26b",
+     "column": 3,
+     "id": "saved:brokerage",
+     "label": "Brokerage"
+    },
+    {
+     "amount": "250.00",
+     "color": "#3fb6c6",
+     "column": 3,
+     "id": "saved:employer_match",
+     "label": "Employer match"
+    },
+    {
+     "amount": "600.00",
+     "color": "#5b8fd6",
+     "column": 3,
+     "id": "saved:retirement",
+     "label": "Retirement"
+    },
+    {
+     "amount": "1064.62",
+     "color": "#e35d5d",
+     "column": 2,
+     "id": "spending",
+     "label": "Spending"
+    },
+    {
+     "amount": "4435.38",
+     "color": "#7fd1ae",
+     "column": 2,
+     "id": "surplus",
+     "label": "Surplus"
+    }
+   ],
+   "shortfall": "0",
+   "surplus": "4435.38",
+   "total_income": "6100.00",
+   "total_outflows": "1664.62",
+   "total_saved": "1450.00"
+  },
+  "categories": [
+   {
+    "amount": "300.0000",
+    "color": "#6B7280",
+    "id": "00a32c72-3512-5a1a-9858-96bdd6b22bba",
+    "name": "Rental Repairs"
+   },
+   {
+    "amount": "109.1200",
+    "color": "#6B7280",
+    "id": "bbb24e64-08df-5fbb-ba0b-a4ef2e193bba",
+    "name": "Groceries"
+   },
+   {
+    "amount": "655.5000",
+    "color": "#9CA3AF",
+    "id": "uncategorized",
+    "name": "Uncategorized"
+   }
+  ],
+  "count": 20,
+  "end": "2026-06-15",
+  "flows": {
+   "contribution": "1200.0000",
+   "employer_match": "250.0000",
+   "net": "1370.0000",
+   "withdrawal": "80.0000"
+  },
+  "income_less_spending": "5035.3800",
+  "income_sources": [
+   {
+    "amount": "4000.0000",
+    "color": "#6B7280",
+    "id": "b212c173-5104-5a0c-824b-5da37558c793",
+    "name": "Salary"
+   },
+   {
+    "amount": "2100.0000",
+    "color": "#6B7280",
+    "id": "ca014b73-5741-5859-a2b6-c84872991047",
+    "name": "Rent Income"
+   }
+  ],
+  "is_ytd": true,
+  "months": [
+   {
+    "contribution": "0.0000",
+    "employer_match": "0.0000",
+    "income": "0.0000",
+    "label": "Jan",
+    "spending": "0.0000",
+    "withdrawal": "0.0000"
+   },
+   {
+    "contribution": "0.0000",
+    "employer_match": "0.0000",
+    "income": "0.0000",
+    "label": "Feb",
+    "spending": "0.0000",
+    "withdrawal": "0.0000"
+   },
+   {
+    "contribution": "0.0000",
+    "employer_match": "0.0000",
+    "income": "0.0000",
+    "label": "Mar",
+    "spending": "0.0000",
+    "withdrawal": "0.0000"
+   },
+   {
+    "contribution": "0.0000",
+    "employer_match": "0.0000",
+    "income": "0.0000",
+    "label": "Apr",
+    "spending": "0.0000",
+    "withdrawal": "80.0000"
+   },
+   {
+    "contribution": "1200.0000",
+    "employer_match": "250.0000",
+    "income": "2100.0000",
+    "label": "May",
+    "spending": "345.0000",
+    "withdrawal": "0.0000"
+   },
+   {
+    "contribution": "0.0000",
+    "employer_match": "0.0000",
+    "income": "4000.0000",
+    "label": "Jun",
+    "spending": "719.6200",
+    "withdrawal": "0.0000"
+   }
+  ],
+  "start": "2026-01-01",
+  "total_income": "6100.0000",
+  "total_spending": "1064.6200",
+  "year": 2026
+ },
+ "dashboard.asset_breakdown": {
+  "liquid": {
+   "accounts": [
+    {
+     "balance": "5200.0000",
+     "id": "15c9037b-c0af-5d94-9021-d1b1f531ffb5",
+     "institution": "Smoke Bank",
+     "name": "Checking"
+    },
+    {
+     "balance": "3000.0000",
+     "id": "3c378ad7-78d4-54cb-9f0c-38409fb327f8",
+     "institution": "Smoke Bank",
+     "name": "Retirement Savings"
+    },
+    {
+     "balance": "15000.0000",
+     "id": "656aa276-1a6b-5a97-9f46-9c79e36ca2b3",
+     "institution": "Smoke Bank",
+     "name": "Savings"
+    }
+   ],
+   "total": "23200.0000"
+  },
+  "liquid_non_retirement": "20200.0000",
+  "non_liquid": {
+   "accounts": [
+    {
+     "balance": "120000.0000",
+     "id": "86d99c75-558b-587c-aace-b9ac967a0054",
+     "institution": "Smoke Bank",
+     "name": "TSP"
+    },
+    {
+     "balance": "40000.0000",
+     "id": "bf38003e-acd4-582e-8a7c-1ea753de899f",
+     "institution": "Smoke Bank",
+     "name": "Brokerage"
+    },
+    {
+     "balance": "450000.0000",
+     "id": "e0ff85b1-b59e-5705-85a9-81abb6a90c3a",
+     "institution": "Smoke Bank",
+     "name": "House"
+    }
+   ],
+   "total": "750000.0000"
+  },
+  "other_non_liquid": "490000.0000",
+  "real_estate_equity": "140000.0000",
+  "retirement": {
+   "accounts": [
+    {
+     "balance": "3000.0000",
+     "id": "3c378ad7-78d4-54cb-9f0c-38409fb327f8",
+     "institution": "Smoke Bank",
+     "name": "Retirement Savings"
+    },
+    {
+     "balance": "120000.0000",
+     "id": "86d99c75-558b-587c-aace-b9ac967a0054",
+     "institution": "Smoke Bank",
+     "name": "TSP"
+    }
+   ],
+   "total": "123000.0000"
+  }
+ },
+ "dashboard.asset_class_breakdown": {
+  "breakdown": [
+   {
+    "accounts": [
+     {
+      "balance": "5200.0000",
+      "id": "15c9037b-c0af-5d94-9021-d1b1f531ffb5",
+      "institution": "Smoke Bank",
+      "name": "Checking"
+     },
+     {
+      "balance": "3000.0000",
+      "id": "3c378ad7-78d4-54cb-9f0c-38409fb327f8",
+      "institution": "Smoke Bank",
+      "name": "Retirement Savings"
+     },
+     {
+      "balance": "15000.0000",
+      "id": "656aa276-1a6b-5a97-9f46-9c79e36ca2b3",
+      "institution": "Smoke Bank",
+      "name": "Savings"
+     },
+     {
+      "balance": "120000.0000",
+      "id": "86d99c75-558b-587c-aace-b9ac967a0054",
+      "institution": "Smoke Bank",
+      "name": "TSP"
+     },
+     {
+      "balance": "40000.0000",
+      "id": "bf38003e-acd4-582e-8a7c-1ea753de899f",
+      "institution": "Smoke Bank",
+      "name": "Brokerage"
+     },
+     {
+      "balance": "450000.0000",
+      "id": "e0ff85b1-b59e-5705-85a9-81abb6a90c3a",
+      "institution": "Smoke Bank",
+      "name": "House"
+     }
+    ],
+    "amount": "633200.0000",
+    "class": "other",
+    "color": "#8193ab",
+    "display_name": "Other",
+    "percentage": "81.8934"
+   },
+   {
+    "accounts": [
+     {
+      "balance": "140000.0000",
+      "id": "c5716bbe-769f-5336-9fba-26982693d370",
+      "institution": "Property",
+      "name": "Rental"
+     }
+    ],
+    "amount": "140000.0000",
+    "class": "real_estate",
+    "color": "#9b7fd1",
+    "display_name": "Real Estate",
+    "percentage": "18.1066"
+   }
+  ],
+  "total": "773200.0000"
+ },
+ "dashboard.balance_change_30d": {
+  "as_of_date": "2026-06-15",
+  "assets_change": "0.0000",
+  "assets_sparkline": [
+   "630200.0000",
+   "630200.0000"
+  ],
+  "has_data": true,
+  "liabilities_change": "0.0000",
+  "liabilities_sparkline": [
+   "310640.0000",
+   "310640.0000"
+  ],
+  "net_worth_change": "0.0000",
+  "net_worth_sparkline": [
+   "319560.0000",
+   "319560.0000"
+  ],
+  "window_days": 30
+ },
+ "dashboard.budget": {
+  "budget_count": 1,
+  "has_budgets": true,
+  "over_budget_count": 0,
+  "remaining": "535.8800",
+  "top_over_budget": [],
+  "total_actual": "64.1200",
+  "total_budget": "600.0000",
+  "utilization_pct": "10.6867"
+ },
+ "dashboard.current_balances": {
+  "accounts": [
+   {
+    "balance": "5200.0000",
+    "counts_as_asset": true,
+    "id": "15c9037b-c0af-5d94-9021-d1b1f531ffb5",
+    "institution": "Smoke Bank",
+    "is_asset": true,
+    "is_property_loan": false,
+    "name": "Checking",
+    "type": "Checking"
+   },
+   {
+    "balance": "3000.0000",
+    "counts_as_asset": true,
+    "id": "3c378ad7-78d4-54cb-9f0c-38409fb327f8",
+    "institution": "Smoke Bank",
+    "is_asset": true,
+    "is_property_loan": false,
+    "name": "Retirement Savings",
+    "type": "Savings"
+   },
+   {
+    "balance": "15000.0000",
+    "counts_as_asset": true,
+    "id": "656aa276-1a6b-5a97-9f46-9c79e36ca2b3",
+    "institution": "Smoke Bank",
+    "is_asset": true,
+    "is_property_loan": false,
+    "name": "Savings",
+    "type": "Savings"
+   },
+   {
+    "balance": "120000.0000",
+    "counts_as_asset": true,
+    "id": "86d99c75-558b-587c-aace-b9ac967a0054",
+    "institution": "Smoke Bank",
+    "is_asset": true,
+    "is_property_loan": false,
+    "name": "TSP",
+    "type": "Investment"
+   },
+   {
+    "balance": "40000.0000",
+    "counts_as_asset": true,
+    "id": "bf38003e-acd4-582e-8a7c-1ea753de899f",
+    "institution": "Smoke Bank",
+    "is_asset": true,
+    "is_property_loan": false,
+    "name": "Brokerage",
+    "type": "Investment"
+   },
+   {
+    "balance": "450000.0000",
+    "counts_as_asset": true,
+    "id": "e0ff85b1-b59e-5705-85a9-81abb6a90c3a",
+    "institution": "Smoke Bank",
+    "is_asset": true,
+    "is_property_loan": false,
+    "name": "House",
+    "type": "Real Estate"
+   },
+   {
+    "balance": "-640.0000",
+    "counts_as_asset": false,
+    "id": "e83b90c1-90c3-5f6c-a520-03ca9fe52efa",
+    "institution": "Smoke Bank",
+    "is_asset": false,
+    "is_property_loan": false,
+    "name": "Card",
+    "type": "Credit Card"
+   },
+   {
+    "balance": "-310000.0000",
+    "counts_as_asset": false,
+    "id": "f8465a6e-4065-5963-8c55-3bd79aaf4b7c",
+    "institution": "Smoke Bank",
+    "is_asset": false,
+    "is_property_loan": true,
+    "name": "Mortgage",
+    "type": "Loan"
+   }
+  ],
+  "net_worth": "772560.0000",
+  "total_assets": "773200.0000",
+  "total_liabilities": "640.0000"
+ },
+ "dashboard.net_worth_history_90d": [
+  {
+   "date": "Apr 14",
+   "full_date": "2026-04-14",
+   "net_worth": "319560.0000",
+   "total_assets": "630200.0000",
+   "total_liabilities": "310640.0000"
+  },
+  {
+   "date": "May 15",
+   "full_date": "2026-05-15",
+   "net_worth": "319560.0000",
+   "total_assets": "630200.0000",
+   "total_liabilities": "310640.0000"
+  },
+  {
+   "date": "Jun 15",
+   "full_date": "2026-06-15",
+   "net_worth": "319560.0000",
+   "total_assets": "630200.0000",
+   "total_liabilities": "310640.0000"
+  }
+ ],
+ "dashboard.property_equity": {
+  "properties": [
+   {
+    "equity": "140000.0000",
+    "id": "c5716bbe-769f-5336-9fba-26982693d370",
+    "loan_balance": "310000.0000",
+    "name": "Rental",
+    "ownership_percent": "100.0000",
+    "value": "450000.0000"
+   }
+  ],
+  "total_equity": "140000.0000",
+  "total_loans": "310000.0000",
+  "total_value": "450000.0000"
+ },
+ "dashboard.savings_investments_history": {
+  "labels": [
+   "Jan 2026",
+   "Feb 2026",
+   "Mar 2026",
+   "Apr 2026",
+   "May 2026",
+   "Jun 2026"
+  ],
+  "series": [
+   {
+    "color": "#5b8fd6",
+    "data": [
+     "0.0000",
+     "0.0000",
+     "0.0000",
+     "0.0000",
+     "600.0000",
+     "0.0000"
+    ],
+    "name": "Retirement Contributions"
+   },
+   {
+    "color": "#38b26b",
+    "data": [
+     "0.0000",
+     "0.0000",
+     "0.0000",
+     "0.0000",
+     "600.0000",
+     "0.0000"
+    ],
+    "name": "Non-Retirement Contributions"
+   },
+   {
+    "color": "#3fb6c6",
+    "data": [
+     "0.0000",
+     "0.0000",
+     "0.0000",
+     "0.0000",
+     "250.0000",
+     "0.0000"
+    ],
+    "name": "Employer Match"
+   },
+   {
+    "color": "#9b7fd1",
+    "data": [
+     "0.0000",
+     "0.0000",
+     "0.0000",
+     "0.0000",
+     "0.0000",
+     "0.0000"
+    ],
+    "name": "HYSA Savings"
+   }
+  ],
+  "total_series": [
+   "0.0000",
+   "0.0000",
+   "0.0000",
+   "0.0000",
+   "1450.0000",
+   "0.0000"
+  ]
+ },
+ "investments.page_data": {
+  "account_performance_chart": {
+   "series": [
+    {
+     "color": "#5b8fd6",
+     "id": "86d99c75-558b-587c-aace-b9ac967a0054",
+     "label": "TSP",
+     "points": [
+      {
+       "x": "2026-04-14",
+       "y": "120000.0000"
+      },
+      {
+       "x": "2026-05-15",
+       "y": "120000.0000"
+      },
+      {
+       "x": "2026-06-15",
+       "y": "120000.0000"
+      }
+     ]
+    },
+    {
+     "color": "#f2b544",
+     "id": "bf38003e-acd4-582e-8a7c-1ea753de899f",
+     "label": "Brokerage",
+     "points": [
+      {
+       "x": "2026-04-14",
+       "y": "40000.0000"
+      },
+      {
+       "x": "2026-05-15",
+       "y": "40000.0000"
+      },
+      {
+       "x": "2026-06-15",
+       "y": "40000.0000"
+      }
+     ]
+    }
+   ]
+  },
+  "account_performance_end": "2026-06-15",
+  "account_performance_rows": [
+   {
+    "contributions": "750.0000",
+    "end_balance": "120000.0000",
+    "end_date": "2026-06-15",
+    "gain_loss": "-750.0000",
+    "id": "86d99c75-558b-587c-aace-b9ac967a0054",
+    "institution": "Smoke Bank",
+    "is_manual": false,
+    "name": "TSP",
+    "net_contributions": "750.0000",
+    "return_pct": "-0.6231",
+    "start_balance": "120000.0000",
+    "start_date": "2026-04-14",
+    "start_inferred": true,
+    "withdrawals": "0.0000"
+   },
+   {
+    "contributions": "200.0000",
+    "end_balance": "40000.0000",
+    "end_date": "2026-06-15",
+    "gain_loss": "-200.0000",
+    "id": "bf38003e-acd4-582e-8a7c-1ea753de899f",
+    "institution": "Smoke Bank",
+    "is_manual": false,
+    "name": "Brokerage",
+    "net_contributions": "200.0000",
+    "return_pct": "-0.4988",
+    "start_balance": "40000.0000",
+    "start_date": "2026-04-14",
+    "start_inferred": true,
+    "withdrawals": "0.0000"
+   }
+  ],
+  "account_performance_start": "2025-12-17",
+  "account_performance_window": "6m",
+  "account_summaries": [
+   {
+    "balance": "120000.0000",
+    "delta": "0.0000",
+    "holdings_count": 1,
+    "holdings_value": "120000.0000",
+    "id": "86d99c75-558b-587c-aace-b9ac967a0054",
+    "institution": "Smoke Bank",
+    "is_manual": false,
+    "name": "TSP"
+   },
+   {
+    "balance": "40000.0000",
+    "delta": "15000.0000",
+    "holdings_count": 1,
+    "holdings_value": "25000.0000",
+    "id": "bf38003e-acd4-582e-8a7c-1ea753de899f",
+    "institution": "Smoke Bank",
+    "is_manual": false,
+    "name": "Brokerage"
+   }
+  ],
+  "class_breakdown": [
+   {
+    "amount": "145000.0000",
+    "holding_class": "uncategorized",
+    "label": "Uncategorized"
+   }
+  ],
+  "holdings": [
+   {
+    "account_id": "86d99c75-558b-587c-aace-b9ac967a0054",
+    "account_name": "TSP",
+    "cost_basis": null,
+    "gain_loss": null,
+    "gain_loss_percent": null,
+    "holding_class": "uncategorized",
+    "id": "3ae24853-14a0-56a1-9493-b556025f3d5b",
+    "last_price_updated": "2026-06-15T12:00:00",
+    "market_value": "120000.0000",
+    "name": null,
+    "price": "100.0000",
+    "price_source": "tsp",
+    "shares": "1200.0000",
+    "ticker": "C"
+   },
+   {
+    "account_id": "bf38003e-acd4-582e-8a7c-1ea753de899f",
+    "account_name": "Brokerage",
+    "cost_basis": "20000.0000",
+    "gain_loss": "5000.0000",
+    "gain_loss_percent": "25.0000",
+    "holding_class": "uncategorized",
+    "id": "3c1c25f1-da78-5211-b175-1a00192bb4e5",
+    "last_price_updated": "2026-06-15T12:00:00",
+    "market_value": "25000.0000",
+    "name": "Total Market",
+    "price": "250.0000",
+    "price_source": "yfinance",
+    "shares": "100.0000",
+    "ticker": "VTI"
+   }
+  ],
+  "monthly_flow_trend": {
+   "end": "2026-06-01",
+   "points": [
+    {
+     "employer_match": "0.0000",
+     "hysa_savings": "0.0000",
+     "non_retirement_contributions": "0.0000",
+     "retirement_contributions": "0.0000",
+     "total": "0.0000",
+     "x": "2025-07-01"
+    },
+    {
+     "employer_match": "0.0000",
+     "hysa_savings": "0.0000",
+     "non_retirement_contributions": "0.0000",
+     "retirement_contributions": "0.0000",
+     "total": "0.0000",
+     "x": "2025-08-01"
+    },
+    {
+     "employer_match": "0.0000",
+     "hysa_savings": "0.0000",
+     "non_retirement_contributions": "0.0000",
+     "retirement_contributions": "0.0000",
+     "total": "0.0000",
+     "x": "2025-09-01"
+    },
+    {
+     "employer_match": "0.0000",
+     "hysa_savings": "0.0000",
+     "non_retirement_contributions": "0.0000",
+     "retirement_contributions": "0.0000",
+     "total": "0.0000",
+     "x": "2025-10-01"
+    },
+    {
+     "employer_match": "0.0000",
+     "hysa_savings": "0.0000",
+     "non_retirement_contributions": "0.0000",
+     "retirement_contributions": "0.0000",
+     "total": "0.0000",
+     "x": "2025-11-01"
+    },
+    {
+     "employer_match": "0.0000",
+     "hysa_savings": "0.0000",
+     "non_retirement_contributions": "0.0000",
+     "retirement_contributions": "0.0000",
+     "total": "0.0000",
+     "x": "2025-12-01"
+    },
+    {
+     "employer_match": "0.0000",
+     "hysa_savings": "0.0000",
+     "non_retirement_contributions": "0.0000",
+     "retirement_contributions": "0.0000",
+     "total": "0.0000",
+     "x": "2026-01-01"
+    },
+    {
+     "employer_match": "0.0000",
+     "hysa_savings": "0.0000",
+     "non_retirement_contributions": "0.0000",
+     "retirement_contributions": "0.0000",
+     "total": "0.0000",
+     "x": "2026-02-01"
+    },
+    {
+     "employer_match": "0.0000",
+     "hysa_savings": "0.0000",
+     "non_retirement_contributions": "0.0000",
+     "retirement_contributions": "0.0000",
+     "total": "0.0000",
+     "x": "2026-03-01"
+    },
+    {
+     "employer_match": "0.0000",
+     "hysa_savings": "0.0000",
+     "non_retirement_contributions": "0.0000",
+     "retirement_contributions": "0.0000",
+     "total": "0.0000",
+     "x": "2026-04-01"
+    },
+    {
+     "employer_match": "250.0000",
+     "hysa_savings": "0.0000",
+     "non_retirement_contributions": "600.0000",
+     "retirement_contributions": "600.0000",
+     "total": "1450.0000",
+     "x": "2026-05-01"
+    },
+    {
+     "employer_match": "0.0000",
+     "hysa_savings": "0.0000",
+     "non_retirement_contributions": "0.0000",
+     "retirement_contributions": "0.0000",
+     "total": "0.0000",
+     "x": "2026-06-01"
+    }
+   ],
+   "start": "2025-07-01"
+  },
+  "performance_rows": [
+   {
+    "market_value": "120000.0000",
+    "name": "C",
+    "performance": null,
+    "price_source": "tsp",
+    "ticker": "C"
+   },
+   {
+    "market_value": "25000.0000",
+    "name": "Total Market",
+    "performance": null,
+    "price_source": "yfinance",
+    "ticker": "VTI"
+   }
+  ],
+  "performance_window": "7d",
+  "priced_holdings": 2,
+  "quality_summary": {
+   "largest_delta": {
+    "delta": "15000.0000",
+    "name": "Brokerage"
+   },
+   "price_coverage_pct": "100.0000",
+   "stale_priced_holdings": 0,
+   "unpriced_holdings": 0
+  },
+  "retirement_filter": "all",
+  "ticker_breakdown": [
+   {
+    "amount": "120000.0000",
+    "ticker": "C"
+   },
+   {
+    "amount": "25000.0000",
+    "ticker": "VTI"
+   }
+  ],
+  "total_holdings": 2,
+  "total_known_value": "145000.0000",
+  "total_value": "145000.0000"
+ },
+ "reports.contribution_breakdown.last_month": {
+  "brokerage": "600.0000",
+  "employer_match": "250.0000",
+  "hysa": "0.0000",
+  "payroll_funded": "600.0000",
+  "retirement": "600.0000"
+ },
+ "reports.income_sources.this_month": [
+  {
+   "amount": "4000.0000",
+   "color": "#6B7280",
+   "id": "b212c173-5104-5a0c-824b-5da37558c793",
+   "name": "Salary"
+  }
+ ],
+ "reports.monthly_comparison": {
+  "months": [
+   {
+    "is_current": false,
+    "label": "Jul 2025",
+    "month": 7,
+    "year": 2025
+   },
+   {
+    "is_current": false,
+    "label": "Aug 2025",
+    "month": 8,
+    "year": 2025
+   },
+   {
+    "is_current": false,
+    "label": "Sep 2025",
+    "month": 9,
+    "year": 2025
+   },
+   {
+    "is_current": false,
+    "label": "Oct 2025",
+    "month": 10,
+    "year": 2025
+   },
+   {
+    "is_current": false,
+    "label": "Nov 2025",
+    "month": 11,
+    "year": 2025
+   },
+   {
+    "is_current": false,
+    "label": "Dec 2025",
+    "month": 12,
+    "year": 2025
+   },
+   {
+    "is_current": false,
+    "label": "Jan 2026",
+    "month": 1,
+    "year": 2026
+   },
+   {
+    "is_current": false,
+    "label": "Feb 2026",
+    "month": 2,
+    "year": 2026
+   },
+   {
+    "is_current": false,
+    "label": "Mar 2026",
+    "month": 3,
+    "year": 2026
+   },
+   {
+    "is_current": false,
+    "label": "Apr 2026",
+    "month": 4,
+    "year": 2026
+   },
+   {
+    "is_current": false,
+    "label": "May 2026",
+    "month": 5,
+    "year": 2026
+   },
+   {
+    "is_current": true,
+    "label": "Jun 2026",
+    "month": 6,
+    "year": 2026
+   }
+  ],
+  "sections": [
+   {
+    "key": "income",
+    "label": "Income Categories",
+    "rows": [
+     {
+      "avg": "363.6364",
+      "category_id": "b212c173-5104-5a0c-824b-5da37558c793",
+      "category_name": "Salary",
+      "delta": "0.0000",
+      "total": "8000.0000",
+      "values": [
+       "0.0000",
+       "0.0000",
+       "0.0000",
+       "0.0000",
+       "0.0000",
+       "4000.0000",
+       "0.0000",
+       "0.0000",
+       "0.0000",
+       "0.0000",
+       "0.0000",
+       "4000.0000"
+      ]
+     }
+    ]
+   },
+   {
+    "key": "rental_income",
+    "label": "Rental Income Categories",
+    "rows": [
+     {
+      "avg": "190.9091",
+      "category_id": "ca014b73-5741-5859-a2b6-c84872991047",
+      "category_name": "Rent Income",
+      "delta": "2100.0000",
+      "total": "2100.0000",
+      "values": [
+       "0.0000",
+       "0.0000",
+       "0.0000",
+       "0.0000",
+       "0.0000",
+       "0.0000",
+       "0.0000",
+       "0.0000",
+       "0.0000",
+       "0.0000",
+       "2100.0000",
+       "0.0000"
+      ]
+     }
+    ]
+   },
+   {
+    "key": "contributions",
+    "label": "Contribution Categories",
+    "rows": [
+     {
+      "avg": "54.5455",
+      "bucket": "retirement",
+      "category_id": null,
+      "category_name": "Retirement Contributions",
+      "delta": "600.0000",
+      "total": "600.0000",
+      "values": [
+       "0.0000",
+       "0.0000",
+       "0.0000",
+       "0.0000",
+       "0.0000",
+       "0.0000",
+       "0.0000",
+       "0.0000",
+       "0.0000",
+       "0.0000",
+       "600.0000",
+       "0.0000"
+      ]
+     },
+     {
+      "avg": "54.5455",
+      "bucket": "non_retirement",
+      "category_id": null,
+      "category_name": "Non-Retirement Contributions",
+      "delta": "600.0000",
+      "total": "600.0000",
+      "values": [
+       "0.0000",
+       "0.0000",
+       "0.0000",
+       "0.0000",
+       "0.0000",
+       "0.0000",
+       "0.0000",
+       "0.0000",
+       "0.0000",
+       "0.0000",
+       "600.0000",
+       "0.0000"
+      ]
+     },
+     {
+      "avg": "0.0000",
+      "bucket": "hysa",
+      "category_id": null,
+      "category_name": "HYSA Savings",
+      "delta": "0.0000",
+      "total": "0.0000",
+      "values": [
+       "0.0000",
+       "0.0000",
+       "0.0000",
+       "0.0000",
+       "0.0000",
+       "0.0000",
+       "0.0000",
+       "0.0000",
+       "0.0000",
+       "0.0000",
+       "0.0000",
+       "0.0000"
+      ]
+     },
+     {
+      "avg": "22.7273",
+      "bucket": "employer_match",
+      "category_id": null,
+      "category_name": "Employer Match",
+      "delta": "250.0000",
+      "total": "250.0000",
+      "values": [
+       "0.0000",
+       "0.0000",
+       "0.0000",
+       "0.0000",
+       "0.0000",
+       "0.0000",
+       "0.0000",
+       "0.0000",
+       "0.0000",
+       "0.0000",
+       "250.0000",
+       "0.0000"
+      ]
+     }
+    ]
+   },
+   {
+    "key": "spending",
+    "label": "Spending Categories",
+    "rows": [
+     {
+      "avg": "0.0000",
+      "category_id": "uncategorized",
+      "category_name": "Uncategorized",
+      "delta": "0.0000",
+      "total": "655.5000",
+      "values": [
+       "0.0000",
+       "0.0000",
+       "0.0000",
+       "0.0000",
+       "0.0000",
+       "0.0000",
+       "0.0000",
+       "0.0000",
+       "0.0000",
+       "0.0000",
+       "0.0000",
+       "655.5000"
+      ]
+     },
+     {
+      "avg": "22.2727",
+      "category_id": "bbb24e64-08df-5fbb-ba0b-a4ef2e193bba",
+      "category_name": "Groceries",
+      "delta": "45.0000",
+      "total": "309.1200",
+      "values": [
+       "0.0000",
+       "0.0000",
+       "0.0000",
+       "0.0000",
+       "0.0000",
+       "200.0000",
+       "0.0000",
+       "0.0000",
+       "0.0000",
+       "0.0000",
+       "45.0000",
+       "64.1200"
+      ]
+     },
+     {
+      "avg": "0.0000",
+      "category_id": "85b38ffc-5072-5705-841a-18ae55133842",
+      "category_name": "TSP Contribution",
+      "delta": "0.0000",
+      "total": "0.0000",
+      "values": [
+       "0.0000",
+       "0.0000",
+       "0.0000",
+       "0.0000",
+       "0.0000",
+       "0.0000",
+       "0.0000",
+       "0.0000",
+       "0.0000",
+       "0.0000",
+       "0.0000",
+       "0.0000"
+      ]
+     },
+     {
+      "avg": "0.0000",
+      "category_id": "7d67a1d3-680d-53d8-bc88-6c1043db254f",
+      "category_name": "Side Income",
+      "delta": "0.0000",
+      "total": "0.0000",
+      "values": [
+       "0.0000",
+       "0.0000",
+       "0.0000",
+       "0.0000",
+       "0.0000",
+       "0.0000",
+       "0.0000",
+       "0.0000",
+       "0.0000",
+       "0.0000",
+       "0.0000",
+       "0.0000"
+      ]
+     }
+    ]
+   },
+   {
+    "key": "rental_expense",
+    "label": "Rental Expense Categories",
+    "rows": [
+     {
+      "avg": "27.2727",
+      "category_id": "00a32c72-3512-5a1a-9858-96bdd6b22bba",
+      "category_name": "Rental Repairs",
+      "delta": "300.0000",
+      "total": "300.0000",
+      "values": [
+       "0.0000",
+       "0.0000",
+       "0.0000",
+       "0.0000",
+       "0.0000",
+       "0.0000",
+       "0.0000",
+       "0.0000",
+       "0.0000",
+       "0.0000",
+       "300.0000",
+       "0.0000"
+      ]
+     }
+    ]
+   }
+  ],
+  "summary_rows": [
+   {
+    "avg": "363.6364",
+    "delta": "0.0000",
+    "drilldown_bucket": null,
+    "drilldown_section": "income",
+    "key": "income",
+    "label": "Income",
+    "total": "8000.0000",
+    "values": [
+     "0.0000",
+     "0.0000",
+     "0.0000",
+     "0.0000",
+     "0.0000",
+     "4000.0000",
+     "0.0000",
+     "0.0000",
+     "0.0000",
+     "0.0000",
+     "0.0000",
+     "4000.0000"
+    ]
+   },
+   {
+    "avg": "190.9091",
+    "delta": "2100.0000",
+    "drilldown_bucket": null,
+    "drilldown_section": "rental_income",
+    "key": "rental_income",
+    "label": "Rental Income",
+    "total": "2100.0000",
+    "values": [
+     "0.0000",
+     "0.0000",
+     "0.0000",
+     "0.0000",
+     "0.0000",
+     "0.0000",
+     "0.0000",
+     "0.0000",
+     "0.0000",
+     "0.0000",
+     "2100.0000",
+     "0.0000"
+    ]
+   },
+   {
+    "avg": "22.2727",
+    "delta": "45.0000",
+    "drilldown_bucket": null,
+    "drilldown_section": "spending",
+    "key": "spending",
+    "label": "Spending",
+    "total": "964.6200",
+    "values": [
+     "0.0000",
+     "0.0000",
+     "0.0000",
+     "0.0000",
+     "0.0000",
+     "200.0000",
+     "0.0000",
+     "0.0000",
+     "0.0000",
+     "0.0000",
+     "45.0000",
+     "719.6200"
+    ]
+   },
+   {
+    "avg": "27.2727",
+    "delta": "300.0000",
+    "drilldown_bucket": null,
+    "drilldown_section": "rental_expense",
+    "key": "rental_expense",
+    "label": "Rental Expense",
+    "total": "300.0000",
+    "values": [
+     "0.0000",
+     "0.0000",
+     "0.0000",
+     "0.0000",
+     "0.0000",
+     "0.0000",
+     "0.0000",
+     "0.0000",
+     "0.0000",
+     "0.0000",
+     "300.0000",
+     "0.0000"
+    ]
+   },
+   {
+    "avg": "109.0909",
+    "delta": "1200.0000",
+    "drilldown_bucket": "personal",
+    "drilldown_section": "contributions",
+    "key": "contributions",
+    "label": "Contributions (Personal)",
+    "total": "1200.0000",
+    "values": [
+     "0.0000",
+     "0.0000",
+     "0.0000",
+     "0.0000",
+     "0.0000",
+     "0.0000",
+     "0.0000",
+     "0.0000",
+     "0.0000",
+     "0.0000",
+     "1200.0000",
+     "0.0000"
+    ]
+   },
+   {
+    "avg": "22.7273",
+    "delta": "250.0000",
+    "drilldown_bucket": "employer_match",
+    "drilldown_section": "contributions",
+    "key": "employer_contributions",
+    "label": "Employer Contributions",
+    "total": "250.0000",
+    "values": [
+     "0.0000",
+     "0.0000",
+     "0.0000",
+     "0.0000",
+     "0.0000",
+     "0.0000",
+     "0.0000",
+     "0.0000",
+     "0.0000",
+     "0.0000",
+     "250.0000",
+     "0.0000"
+    ]
+   },
+   {
+    "avg": "450.4545",
+    "delta": "1155.0000",
+    "drilldown_bucket": null,
+    "drilldown_section": null,
+    "key": "net",
+    "label": "Net",
+    "total": "8235.3800",
+    "values": [
+     "0.0000",
+     "0.0000",
+     "0.0000",
+     "0.0000",
+     "0.0000",
+     "3800.0000",
+     "0.0000",
+     "0.0000",
+     "0.0000",
+     "0.0000",
+     "1155.0000",
+     "3280.3800"
+    ]
+   }
+  ]
+ },
+ "reports.monthly_spending.last_month": {
+  "categories": [
+   {
+    "amount": "300.0000",
+    "color": "#6B7280",
+    "id": "00a32c72-3512-5a1a-9858-96bdd6b22bba",
+    "name": "Rental Repairs"
+   },
+   {
+    "amount": "45.0000",
+    "color": "#6B7280",
+    "id": "bbb24e64-08df-5fbb-ba0b-a4ef2e193bba",
+    "name": "Groceries"
+   }
+  ],
+  "month": 5,
+  "net": "1155.0000",
+  "non_retirement_contributions": "600.0000",
+  "total_income": "2100.0000",
+  "total_savings_investments": "1450.0000",
+  "total_spending": "345.0000",
+  "year": 2026
+ },
+ "reports.monthly_spending.this_month": {
+  "categories": [
+   {
+    "amount": "655.5000",
+    "color": "#9CA3AF",
+    "id": null,
+    "name": "Uncategorized"
+   },
+   {
+    "amount": "64.1200",
+    "color": "#6B7280",
+    "id": "bbb24e64-08df-5fbb-ba0b-a4ef2e193bba",
+    "name": "Groceries"
+   }
+  ],
+  "month": 6,
+  "net": "3280.3800",
+  "non_retirement_contributions": "0.0000",
+  "total_income": "4000.0000",
+  "total_savings_investments": "0.0000",
+  "total_spending": "719.6200",
+  "year": 2026
+ },
+ "reports.savings_investments.last_month": {
+  "gross_contributions": "1450.0000",
+  "has_activity": true,
+  "month": 5,
+  "net_contributions": "1450.0000",
+  "total": "1450.0000",
+  "types": [
+   {
+    "amount": "1200.0000",
+    "color": "#38b26b",
+    "key": "contribution",
+    "name": "Contributions",
+    "signed_amount": "1200.0000"
+   },
+   {
+    "amount": "250.0000",
+    "color": "#3fb6c6",
+    "key": "employer_match",
+    "name": "Employer Match",
+    "signed_amount": "250.0000"
+   },
+   {
+    "amount": "0.0000",
+    "color": "#e35d5d",
+    "key": "withdrawal",
+    "name": "Withdrawals",
+    "signed_amount": "0.0000"
+   }
+  ],
+  "year": 2026
+ }
+}

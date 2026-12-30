@@ -1,0 +1,19 @@
+# CADDY_TLS: "internal" (the default) uses Caddy's own CA, for a LAN; an email
+# address gets a browser-trusted Let's Encrypt certificate instead, for a public
+# domain whose ports 80 and 443 reach this machine (docs/deploy/vps.md).
+{$APP_HOST:mini} {
+	# HTML, JSON and the vendored CSS/JS compress about 5-17x (ROADMAP PERF-7).
+	encode zstd gzip
+	reverse_proxy app:8000
+	tls {$CADDY_TLS:internal}
+}
+
+https://{$APP_HOST:mini}:8081 {
+	reverse_proxy dozzle:8080
+	tls {$CADDY_TLS:internal}
+}
+
+https://{$APP_HOST:mini}:3001 {
+	reverse_proxy uptime-kuma:3001
+	tls {$CADDY_TLS:internal}
+}

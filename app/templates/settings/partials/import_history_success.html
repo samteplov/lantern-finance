@@ -1,0 +1,18 @@
+<div class="alert alert-success">
+    <div class="space-y-1">
+        <div class="font-semibold">Historical data import complete.</div>
+        <div class="text-sm">
+            Net worth rows inserted: {{ inserted }}, updated: {{ updated }}.
+            Retirement rows inserted: {{ retirement_inserted }}, updated: {{ retirement_updated }}.
+            Skipped: {{ skipped }}.
+        </div>
+        {% if errors %}
+        <div class="text-xs">
+            Some rows were skipped:
+            {% for error in errors %}
+            <div>{{ error }}</div>
+            {% endfor %}
+        </div>
+        {% endif %}
+    </div>
+</div>

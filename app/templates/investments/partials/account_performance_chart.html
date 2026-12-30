@@ -1,0 +1,53 @@
+<div class="card bg-base-100 shadow">
+    <div class="card-body">
+        <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3">
+            <h2 class="card-title">Account Performance Over Time</h2>
+            {% if account_performance_start and account_performance_end %}
+            <span class="text-xs text-base-content/70">
+                {{ account_performance_start }} to {{ account_performance_end }}
+            </span>
+            {% endif %}
+        </div>
+        {% if account_performance_chart.series %}
+        <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 mt-1">
+            <p class="text-xs text-base-content/70">Select accounts to include in the total performance line.</p>
+            <div class="flex items-center gap-2">
+                <button
+                    type="button"
+                    class="btn btn-ghost btn-xs"
+                    id="accountPerformanceSelectAll"
+                >
+                    Select All
+                </button>
+                <button
+                    type="button"
+                    class="btn btn-ghost btn-xs"
+                    id="accountPerformanceSelectNone"
+                >
+                    Select None
+                </button>
+                <span id="accountPerformanceSelectionSummary" class="text-xs text-base-content/70"></span>
+            </div>
+        </div>
+        <div class="flex flex-wrap gap-3 mt-2">
+            {% for series in account_performance_chart.series %}
+            <label class="label cursor-pointer gap-2 p-0">
+                <input
+                    type="checkbox"
+                    class="checkbox checkbox-sm account-performance-toggle"
+                    data-dataset-index="{{ loop.index0 }}"
+                    data-account-id="{{ series.id }}"
+                    checked
+                />
+                <span class="label-text text-sm">{{ series.label }}</span>
+            </label>
+            {% endfor %}
+        </div>
+        <div class="h-80 mt-2">
+            <canvas id="accountPerformanceChart"></canvas>
+        </div>
+        {% else %}
+        <p class="text-base-content/70">Not enough balance history yet to chart account performance.</p>
+        {% endif %}
+    </div>
+</div>

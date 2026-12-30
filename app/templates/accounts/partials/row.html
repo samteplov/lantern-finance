@@ -1,0 +1,144 @@
+<tr id="account-{{ account.id }}" class="{% if not account.is_active %}opacity-50{% endif %}">
+    <td>
+        <div class="font-medium">{{ account.name }}</div>
+        <div class="text-sm text-base-content/70">
+            {{ account.institution or 'Manual' }}
+            {% if account.is_manual %}
+            <span class="badge badge-outline badge-xs ml-1">Manual</span>
+            {% endif %}
+        </div>
+        {# Phones and tablets: the hidden columns' key facts under the name (UI-15);
+           Status/Sync/Last Updated have columns only from lg. #}
+        <div class="text-xs text-base-content/60 lg:hidden">
+            {{ account.type }}{% if not account.is_active %} · Inactive{% endif %}{% if account.sync_status == 'error' %} · <span class="text-error">Sync error</span>{% endif %}{% if account.balance_date %} · {{ account.balance_date }}{% endif %}
+        </div>
+    </td>
+    <td class="hidden md:table-cell">{{ account.type }}</td>
+    <td class="hidden md:table-cell">
+        <div class="flex flex-wrap gap-1">
+            {% if account.is_asset %}
+            <span class="badge badge-success badge-sm">Asset</span>
+            {% else %}
+            <span class="badge badge-error badge-sm">Liability</span>
+            {% endif %}
+            {% if account.is_retirement %}
+            <span class="badge badge-primary badge-sm">Retirement</span>
+            {% endif %}
+            {% if account.contributions_from_paycheck %}
+            <span class="badge badge-ghost badge-sm" title="Contributions come out of the paycheck; not subtracted from monthly Net">Paycheck</span>
+            {% endif %}
+            {% if not account.is_liquid and account.is_asset %}
+            <span class="badge badge-warning badge-sm">Non-Liquid</span>
+            {% endif %}
+            {% if account.is_asset and account.asset_class and account.asset_class != 'other' and account.asset_class != 'not_applicable' %}
+            <span class="badge badge-outline badge-sm">{{ account.display_asset_class }}</span>
+            {% endif %}
+        </div>
+    </td>
+    <td class="text-right {% if account.is_asset %}text-success{% else %}text-error{% endif %}">
+        {% if account.balance is not none %}
+        {{ account.balance|money }}
+        {% else %}
+        —
+        {% endif %}
+    </td>
+    <td class="hidden lg:table-cell">
+        {% if account.balance_date %}
+        {{ account.balance_date }}
+        {% else %}
+        —
+        {% endif %}
+    </td>
+    <td class="hidden lg:table-cell">
+        {% if account.is_active %}
+        <span class="badge badge-success badge-sm">Active</span>
+        {% else %}
+        <span class="badge badge-ghost badge-sm">Inactive</span>
+        {% endif %}
+    </td>
+    <td class="hidden lg:table-cell">
+        {% if account.is_manual %}
+        <span class="badge badge-ghost badge-sm">Manual</span>
+        {% elif account.sync_status == 'ok' %}
+        <div class="tooltip tooltip-left" data-tip="{% if account.last_synced_at %}Last synced: {{ account.last_synced_at|local_time }}{% endif %}">
+            <span class="badge badge-success badge-sm">Synced</span>
+        </div>
+        {% elif account.sync_status == 'error' %}
+        <div class="tooltip tooltip-left" data-tip="{% if account.last_sync_error %}{{ account.last_sync_error }}{% else %}Sync failed{% endif %}{% if account.last_synced_at %} | Last success: {{ account.last_synced_at|local_time }}{% endif %}">
+            <span class="badge badge-error badge-sm">Error</span>
+        </div>
+        {# UI-44: what to do about it. #}
+        <div class="mt-1 flex flex-wrap gap-1 text-xs">
+            <a href="/settings" class="link link-primary" title="Check the SimpleFIN connection and sync again">Fix</a>
+            <span aria-hidden="true">·</span>
+            <button type="button" class="link link-primary" hx-post="/accounts/{{ account.id }}/toggle-sync-mode"
+                    hx-confirm="Switch {{ account.name }} to manual? Sync stops updating it until you resume." hx-disabled-elt="this">Switch to manual</button>
+        </div>
+        {% elif account.sync_status == 'stale' %}
+        <div class="tooltip tooltip-left" data-tip="{% if account.last_synced_at %}Last synced: {{ account.last_synced_at|local_time }}{% endif %}">
+            <span class="badge badge-warning badge-sm">Stale</span>
+        </div>
+        {% else %}
+        <span class="badge badge-ghost badge-sm">Never</span>
+        {% endif %}
+    </td>
+    <td class="hidden lg:table-cell">
+        <input
+            type="checkbox"
+            class="toggle toggle-sm toggle-primary"
+            aria-label="Show {{ account.name }} transactions on the Transactions page"
+            {% if account.show_transactions %}checked{% endif %}
+            name="show"
+            value="true"
+            hx-post="/accounts/{{ account.id }}/toggle-show-transactions"
+            hx-vals='{"explicit": "1"}'
+            hx-swap="none"
+            hx-on::response-error="this.checked = !this.checked"
+            hx-on::send-error="this.checked = !this.checked"
+            title="Show transactions on transactions page"
+        />
+    </td>
+    <td>
+        {# UI-26: dropdown-flip.js opens it toward the free space; without JS, the
+   first rows open downward and the rest upward. #}
+        <div class="dropdown {{ '' if menu_down else 'dropdown-top' }} dropdown-end" data-flip-dropdown>
+            <label tabindex="0" class="btn btn-ghost btn-xs" aria-label="Actions for {{ account.name }}">
+                <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 5v.01M12 12v.01M12 19v.01M12 6a1 1 0 110-2 1 1 0 010 2zm0 7a1 1 0 110-2 1 1 0 010 2zm0 7a1 1 0 110-2 1 1 0 010 2z" />
+                </svg>
+            </label>
+            <ul tabindex="0" class="dropdown-content z-[1] menu p-2 shadow bg-base-100 rounded-box w-52">
+                <li><a href="/accounts/{{ account.id }}">View Details</a></li>
+                {% if account.account_type == 'investment' %}
+                <li><a href="/holdings/account/{{ account.id }}">Manage Holdings</a></li>
+                {% endif %}
+                <li>
+                    <button
+                        hx-get="/accounts/{{ account.id }}/edit"
+                        hx-target="#edit-modal-content"
+                        hx-swap="innerHTML"
+                        onclick="document.getElementById('edit-modal').showModal()"
+                    >
+                        Edit
+                    </button>
+                </li>
+                <li>
+                    <button
+                        hx-post="/accounts/{{ account.id }}/toggle-active"
+                    >
+                        {% if account.is_active %}Deactivate{% else %}Activate{% endif %}
+                    </button>
+                </li>
+                {% if account.simplefin_id %}
+                <li>
+                    <button
+                        hx-post="/accounts/{{ account.id }}/toggle-sync-mode"
+                    >
+                        {% if account.is_manual %}Resume SimpleFIN Sync{% else %}Switch to Manual{% endif %}
+                    </button>
+                </li>
+                {% endif %}
+            </ul>
+        </div>
+    </td>
+</tr>

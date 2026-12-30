@@ -1,0 +1,20 @@
+{# Live preview under a rule form (UI-41). #}
+<div class="text-sm" role="status" aria-live="polite">
+{% if preview.error %}
+    <span class="text-error">{{ preview.error }}</span>
+{% elif not pattern %}
+    <span class="text-base-content/60">Type a pattern to see what it matches.</span>
+{% elif preview.matched == 0 %}
+    <span class="text-warning">Matches no transactions yet.</span>
+{% else %}
+    <div>
+        {% if is_exclusion %}Would block this category on{% else %}Matches{% endif %}
+        <strong>{{ preview.matched }}</strong> transaction{{ "s" if preview.matched != 1 }}{% if preview.already %} ({{ preview.already }} already in this category){% endif %}.
+        {% if preview.locked %}<span class="text-base-content/70">{{ preview.locked }} categorized by hand {{ "stay" if preview.locked != 1 else "stays" }} as {{ "they are" if preview.locked != 1 else "it is" }}.</span>{% endif %}
+    </div>
+    <ul class="mt-1 text-xs text-base-content/70 list-disc pl-5">
+        {% for sample in preview.samples %}<li class="truncate">{{ sample }}</li>{% endfor %}
+    </ul>
+    <div class="text-xs text-base-content/50 mt-1">A rule with a lower priority number, or a longer pattern, wins when several match.</div>
+{% endif %}
+</div>

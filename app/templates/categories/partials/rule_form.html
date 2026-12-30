@@ -1,0 +1,79 @@
+<form
+    {% if edit_rule %}
+    hx-put="/categories/{{ category.id }}/rules/{{ edit_rule.id }}"
+    {% else %}
+    hx-post="/categories/{{ category.id }}/rules"
+    {% endif %}
+    hx-target="#rules-modal-content"
+    hx-swap="innerHTML"
+    hx-disabled-elt="find button[type='submit']" hx-disinherit="hx-disabled-elt"
+    class="border-t border-base-300 pt-4 mt-4 grid grid-cols-2 gap-3"
+>
+    <div class="form-control col-span-2">
+        <label class="label">
+            <span class="label-text">Pattern</span>
+        </label>
+        <input aria-label="Pattern"
+            type="text"
+            name="pattern"
+            value="{{ edit_rule.pattern if edit_rule else '' }}"
+            class="input input-bordered input-sm"
+            placeholder="e.g. starbucks"
+            required
+        />
+    </div>
+    <div class="form-control">
+        <label class="label">
+            <span class="label-text">Match type</span>
+        </label>
+        <select aria-label="Match type" name="match_type" class="select select-bordered select-sm">
+            {% for mt in match_types %}
+            <option value="{{ mt }}" {% if edit_rule and edit_rule.match_type == mt %}selected{% endif %}>{{ mt }}</option>
+            {% endfor %}
+        </select>
+    </div>
+    <div class="form-control">
+        <label class="label">
+            <span class="label-text">Priority</span>
+        </label>
+        <input aria-label="Priority"
+            type="number"
+            name="priority"
+            value="{{ edit_rule.priority if edit_rule else 100 }}"
+            class="input input-bordered input-sm"
+        />
+    </div>
+    <div class="form-control col-span-2">
+        <label class="label cursor-pointer justify-start gap-3">
+            <input
+                type="checkbox"
+                name="is_exclusion"
+                class="checkbox checkbox-sm"
+                {% if edit_rule and edit_rule.is_exclusion %}checked{% endif %}
+            />
+            <span class="label-text">Exclusion rule (blocks this category instead of matching it)</span>
+        </label>
+    </div>
+    {# UI-41: what this rule would match, as you type. Its own hx-target: the form's
+       (#rules-modal-content) is inherited, and replaced the whole rules dialog. #}
+    <input type="hidden" name="category_id" value="{{ category.id }}" />
+    <div id="rule-preview" class="col-span-2"
+         hx-get="/categories/rules/preview" hx-include="closest form"
+         hx-target="this" hx-swap="innerHTML"
+         hx-trigger="load, input delay:400ms from:closest form">
+    </div>
+    <div class="col-span-2 flex justify-end gap-2">
+        {% if edit_rule %}
+        <button
+            type="button"
+            class="btn btn-ghost btn-sm"
+            hx-get="/categories/{{ category.id }}/rules"
+            hx-target="#rules-modal-content"
+            hx-swap="innerHTML"
+        >
+            Cancel
+        </button>
+        {% endif %}
+        <button type="submit" class="btn btn-primary btn-sm">{{ 'Save' if edit_rule else 'Add Rule' }}</button>
+    </div>
+</form>

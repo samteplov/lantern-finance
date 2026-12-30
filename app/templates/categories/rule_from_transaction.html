@@ -1,0 +1,55 @@
+{% extends "base.html" %}
+
+{% block title %}New rule - {{ app_name }}{% endblock %}
+
+{% block content %}
+<div class="space-y-6 max-w-2xl">
+    <div>
+        <a href="{% if transaction %}/transactions?txn={{ transaction.id }}{% else %}/transactions{% endif %}" class="btn btn-ghost btn-sm">&larr; Back</a>
+        <h1 class="text-2xl font-bold mt-2">Create a rule from a transaction</h1>
+        {% if transaction %}
+        <p class="text-base-content/70">
+            {{ transaction.date }} · {{ transaction.amount|money }} ·
+            <span title="The bank's description, which rules match against">{{ transaction.description }}</span>
+        </p>
+        {% endif %}
+    </div>
+
+    {% if error %}<div class="alert alert-error" role="alert">{{ error }}</div>{% endif %}
+
+    <form method="post" action="/categories/rules" class="card bg-base-100 shadow">
+        <div class="card-body grid grid-cols-1 sm:grid-cols-2 gap-4">
+            {% if transaction %}<input type="hidden" name="txn" value="{{ transaction.id }}" />{% endif %}
+            <label class="form-control sm:col-span-2">
+                <span class="label-text mb-1">Pattern</span>
+                <input name="pattern" value="{{ pattern }}" maxlength="500" required class="input input-bordered" />
+            </label>
+            <label class="form-control">
+                <span class="label-text mb-1">Match type</span>
+                <select name="match_type" class="select select-bordered">
+                    {% for mt in match_types %}<option value="{{ mt }}" {% if mt == match_type %}selected{% endif %}>{{ mt }}</option>{% endfor %}
+                </select>
+            </label>
+            <label class="form-control">
+                <span class="label-text mb-1">Category</span>
+                {% set chosen = selected_category or (transaction.category_id|string if transaction and transaction.category_id else "") %}
+                <select name="category_id" class="select select-bordered" required>
+                    <option value="" disabled {% if not chosen %}selected{% endif %}>Choose a category</option>
+                    {% for category in categories %}<option value="{{ category.id }}" {% if category.id|string == chosen %}selected{% endif %}>{{ category.name }}</option>{% endfor %}
+                </select>
+            </label>
+            <label class="form-control">
+                <span class="label-text mb-1">Priority (lower wins)</span>
+                <input type="number" name="priority" value="{{ priority or 100 }}" class="input input-bordered" />
+            </label>
+            <div id="rule-preview" class="sm:col-span-2"
+                 hx-get="/categories/rules/preview" hx-include="closest form"
+         hx-target="this" hx-swap="innerHTML"
+                 hx-trigger="load, input delay:400ms from:closest form"></div>
+            <div class="sm:col-span-2 flex justify-end">
+                <button type="submit" class="btn btn-primary">Add rule and re-apply rules</button>
+            </div>
+        </div>
+    </form>
+</div>
+{% endblock %}

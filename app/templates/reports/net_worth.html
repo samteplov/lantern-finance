@@ -1,0 +1,168 @@
+{% extends "base.html" %}
+
+{% block chart_scripts %}{% include "partials/chart_scripts.html" %}{% endblock %}
+
+{% block title %}Net Worth - {{ app_name }}{% endblock %}
+
+{% block content %}
+<div class="space-y-6">
+    <div class="flex items-center gap-4">
+        <a href="/reports" class="btn btn-ghost btn-sm">
+            <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7" />
+            </svg>
+            Back
+        </a>
+        <div>
+            <h1 class="text-2xl font-bold">Net Worth History</h1>
+            <p class="text-base-content/70">Track your wealth over time</p>
+        </div>
+    </div>
+
+    <!-- Summary -->
+    <div class="stats stats-vertical sm:stats-horizontal shadow bg-base-100 w-full">
+        <div class="stat">
+            <div class="stat-title">Current Net Worth</div>
+            <div class="stat-value text-primary">{{ balances.net_worth|money }}</div>
+        </div>
+        <div class="stat">
+            <div class="stat-title">Total Assets</div>
+            <div class="stat-value text-success">{{ balances.total_assets|money }}</div>
+        </div>
+        <div class="stat">
+            <div class="stat-title">Total Liabilities</div>
+            <div class="stat-value text-error">{{ balances.total_liabilities|money }}</div>
+        </div>
+    </div>
+
+    <!-- Net Worth Chart -->
+    <div class="card bg-base-100 shadow">
+        <div class="card-body">
+            <h2 class="card-title">Net Worth Over Time</h2>
+            {% if net_worth_history %}
+            <div class="h-96">
+                <canvas id="netWorthChart"></canvas>
+            </div>
+            {% else %}
+            <div class="flex items-center justify-center h-64 text-base-content/50">
+                No net worth history available. Sync your accounts to start tracking.
+            </div>
+            {% endif %}
+        </div>
+    </div>
+
+    <!-- History Table -->
+    {% if monthly_history %}
+    <div class="card bg-base-100 shadow">
+        <div class="card-body">
+            <h2 class="card-title">Monthly History</h2>
+            <div class="overflow-x-auto">
+                <table class="table">
+                    <thead>
+                        <tr>
+                            <th>Month</th>
+                            <th class="text-right">Assets</th>
+                            <th class="text-right">Liabilities</th>
+                            <th class="text-right">Net Worth</th>
+                            <th class="text-right">Change</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for point in monthly_history|reverse %}
+                        <tr>
+                            <td>{{ point.date }}</td>
+                            <td class="text-right text-success">{{ point.total_assets|money }}</td>
+                            <td class="text-right text-error">{{ point.total_liabilities|money }}</td>
+                            <td class="text-right font-medium">{{ point.net_worth|money }}</td>
+                            <td class="text-right">
+                                {% if loop.index < monthly_history|length %}
+                                {% set prev = monthly_history[monthly_history|length - loop.index - 1] %}
+                                {% set change = point.net_worth - prev.net_worth %}
+                                <span class="{% if change >= 0 %}text-success{% else %}text-error{% endif %}">
+                                    {{ change|money(sign=True) }}
+                                </span>
+                                {% else %}
+                                —
+                                {% endif %}
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+    {% endif %}
+</div>
+{% endblock %}
+
+{% block scripts %}
+{% if net_worth_history %}
+<script>
+const ctx = document.getElementById('netWorthChart').getContext('2d');
+new Chart(ctx, {
+    type: 'line',
+    data: {
+        datasets: [
+            {
+                label: 'Net Worth',
+                data: [{% for point in net_worth_history %}{ x: '{{ point.full_date }}', y: {{ point.net_worth }} }{% if not loop.last %}, {% endif %}{% endfor %}],
+                borderColor: LanternColors.primary,
+                backgroundColor: LanternColors.fill(LanternColors.primary, 0.12),
+                fill: true,
+                tension: 0.3,
+                borderWidth: 3,
+            },
+            {
+                label: 'Assets',
+                data: [{% for point in net_worth_history %}{ x: '{{ point.full_date }}', y: {{ point.total_assets }} }{% if not loop.last %}, {% endif %}{% endfor %}],
+                borderColor: LanternColors.good,
+                borderDash: [5, 5],
+                fill: false,
+                tension: 0.3,
+            },
+            {
+                label: 'Liabilities',
+                data: [{% for point in net_worth_history %}{ x: '{{ point.full_date }}', y: {{ point.total_liabilities }} }{% if not loop.last %}, {% endif %}{% endfor %}],
+                borderColor: LanternColors.bad,
+                borderDash: [5, 5],
+                fill: false,
+                tension: 0.3,
+            }
+        ]
+    },
+    options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        plugins: {
+            legend: {
+                position: 'top',
+            }
+        },
+        scales: {
+            x: {
+                type: 'time',
+                time: {
+                    // No forced unit: Chart.js picks days, months or years to fit
+                    // the range, so a multi-year range shows its years (UI-27).
+                    tooltipFormat: 'MMM d, yyyy',
+                },
+                ticks: {
+                    maxRotation: 0,
+                    autoSkip: true,
+                }
+            },
+            y: {
+                beginAtZero: false,
+                ticks: {
+                    callback: function(value) {
+                        return '$' + value.toLocaleString();
+                    }
+                }
+            }
+        }
+    }
+});
+</script>
+{% endif %}
+{% endblock %}

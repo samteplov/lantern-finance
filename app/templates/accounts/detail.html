@@ -1,0 +1,242 @@
+{% extends "base.html" %}
+
+{% block chart_scripts %}{% include "partials/chart_scripts.html" %}{% endblock %}
+
+{% block title %}{{ account.name }} - {{ app_name }}{% endblock %}
+
+{% block content %}
+<div class="space-y-6">
+    <div class="flex items-center gap-4">
+        <a href="/accounts" class="btn btn-ghost btn-sm">
+            <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7" />
+            </svg>
+            Back
+        </a>
+        <div class="flex-1">
+            <h1 class="text-2xl font-bold">{{ account.name }}</h1>
+            <p class="text-base-content/70">{{ account.institution }} &middot; {{ account.display_type }}</p>
+        </div>
+        <button type="button" class="btn btn-outline btn-sm"
+            hx-get="/accounts/{{ account.id }}/edit?after_save=refresh"
+            hx-target="#edit-modal-content"
+            hx-swap="innerHTML"
+            onclick="document.getElementById('edit-modal').showModal()">Edit</button>
+    </div>
+
+    {% if account.simplefin_id %}
+    <div class="card bg-base-100 shadow">
+        <div class="card-body">
+            <h2 class="card-title">Sync Mode</h2>
+            {% if account.is_manual %}
+            <p class="text-sm text-base-content/70">
+                This account is set to <span class="font-medium">manual</span> updates. SimpleFIN sync will
+                skip it, even if it still appears in your institution feed. Update its balance below,
+                or resume automatic syncing once the connection is working again.
+            </p>
+            {% else %}
+            <p class="text-sm text-base-content/70">
+                This account is <span class="font-medium">synced automatically</span> from SimpleFIN.
+                If the connection to this institution breaks, switch it to manual so you can keep
+                its balance up to date by hand until the connection is fixed.
+            </p>
+            {% endif %}
+            <div>
+                <button
+                    class="btn btn-sm {% if account.is_manual %}btn-primary{% else %}btn-outline{% endif %}"
+                    hx-post="/accounts/{{ account.id }}/toggle-sync-mode"
+                    hx-swap="none"
+                >
+                    {% if account.is_manual %}Resume SimpleFIN Sync{% else %}Switch to Manual{% endif %}
+                </button>
+            </div>
+        </div>
+    </div>
+    {% endif %}
+
+    {% if account.is_manual %}
+    <div class="card bg-base-100 shadow">
+        <div class="card-body">
+            <h2 class="card-title">Update Balance</h2>
+            <p class="text-sm text-base-content/70">
+                Save a new balance snapshot for this manual account.
+            </p>
+            <form
+                class="flex flex-col sm:flex-row sm:items-end gap-3"
+                hx-post="/accounts/{{ account.id }}/update-balance"
+                hx-swap="none"
+            >
+                <label class="form-control w-full sm:max-w-xs">
+                    <div class="label">
+                        <span class="label-text">Balance</span>
+                    </div>
+                    <input
+                        type="number"
+                        name="balance"
+                        step="0.01"
+                        required
+                        class="input input-bordered"
+                        value="{% if latest_balance is not none %}{{ latest_balance }}{% endif %}"
+                    />
+                </label>
+                <button type="submit" class="btn btn-primary">
+                    Save Balance
+                </button>
+            </form>
+        </div>
+    </div>
+    {% endif %}
+
+    <!-- Balance Chart -->
+    {% if balance_history %}
+    <div class="card bg-base-100 shadow">
+        <div class="card-body">
+            <h2 class="card-title">Balance History</h2>
+            <div class="h-64">
+                <canvas id="balanceChart"></canvas>
+            </div>
+        </div>
+    </div>
+    {% endif %}
+
+    <!-- Recent Transactions -->
+    <div class="card bg-base-100 shadow">
+        <div class="card-body">
+            <div class="flex items-center justify-between gap-2">
+                <h2 class="card-title">Recent Transactions</h2>
+                {# The Transactions list leaves out disabled accounts. #}
+                {% if account.is_active %}<a href="/transactions?account_id={{ account.id }}" class="link link-primary text-sm">View all transactions &rarr;</a>{% endif %}
+            </div>
+            <div class="overflow-x-auto">
+                <table class="table">
+                    <thead>
+                        <tr>
+                            <th>Date</th>
+                            <th>Description</th>
+                            <th class="text-right">Amount</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for txn in transactions %}
+                        <tr>
+                            <td>{{ txn.date }}</td>
+                            <td>{{ txn.display_description }}</td>
+                            <td class="text-right {% if txn.amount >= 0 %}text-success{% else %}text-error{% endif %}">
+                                {{ txn.amount|money }}
+                            </td>
+                        </tr>
+                        {% else %}
+                        <tr>
+                            <td colspan="3" class="text-center text-base-content/70">No transactions</td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <!-- Danger zone: merge and delete, out of the way of everyday use (UI-34) -->
+    <section aria-labelledby="danger-zone" class="flex flex-col gap-4">
+    <h2 id="danger-zone" class="text-lg font-semibold text-error mt-4">Danger zone</h2>
+    {% if merge_candidates %}
+    <div class="card bg-base-100 shadow border border-warning/30">
+        <div class="card-body">
+            <h3 class="card-title text-warning">Merge Duplicate Account</h3>
+            <p class="text-sm text-base-content/70">
+                If this account was replaced by a newly synced duplicate, you can move its transactions,
+                balance history, holdings, and linked property loan reference into the replacement account.
+                This account will then be deactivated.
+            </p>
+            {# UI-13: choose, then review what moves on the next page before merging. #}
+            <form method="get" action="/accounts/{{ account.id }}/merge" class="flex flex-col gap-3 lg:flex-row lg:items-end">
+                <label class="form-control w-full lg:max-w-md">
+                    <div class="label">
+                        <span class="label-text">Merge into</span>
+                    </div>
+                    <select name="target_account_id" class="select select-bordered" required>
+                        <option value="">Choose target account</option>
+                        {% for candidate in merge_candidates %}
+                        <option value="{{ candidate.id }}">
+                            {{ candidate.institution or 'Manual' }} - {{ candidate.name }} ({{ candidate.display_type }})
+                        </option>
+                        {% endfor %}
+                    </select>
+                </label>
+                <button type="submit" class="btn btn-warning">Review merge&hellip;</button>
+            </form>
+        </div>
+    </div>
+    {% endif %}
+
+    <div class="card bg-base-100 shadow">
+        <div class="card-body">
+            <h3 class="card-title">Delete Account</h3>
+            <p class="text-sm text-base-content/70">
+                {% if account.is_active %}
+                Only disabled accounts can be deleted. Disable this account first, then check that your
+                totals look right before deleting it.
+                {% else %}
+                Permanently remove this account and its history. You'll see exactly what will be deleted,
+                and what changes, before anything is removed.
+                {% endif %}
+            </p>
+            <div>
+                <a href="/accounts/{{ account.id }}/delete" class="btn btn-sm btn-outline">Review deletion&hellip;</a>
+            </div>
+        </div>
+    </div>
+
+    </section>
+</div>
+<!-- Edit Modal (account settings, incl. the payment link: UI-5) -->
+<dialog id="edit-modal" class="modal">
+    <div class="modal-box" id="edit-modal-content" data-modal-content="edit-modal">
+        Loading...
+    </div>
+    <form method="dialog" class="modal-backdrop">
+        <button>close</button>
+    </form>
+</dialog>
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ static_url('js/account-form.js') }}"></script>
+{% if balance_history %}
+<script>
+const ctx = document.getElementById('balanceChart').getContext('2d');
+new Chart(ctx, {
+    type: 'line',
+    data: {
+        labels: [{% for b in balance_history %}'{{ b.date }}'{% if not loop.last %}, {% endif %}{% endfor %}],
+        datasets: [{
+            label: 'Balance',
+            data: [{% for b in balance_history %}{{ b.balance }}{% if not loop.last %}, {% endif %}{% endfor %}],
+            borderColor: LanternColors.{% if account.is_asset %}good{% else %}bad{% endif %},
+            backgroundColor: LanternColors.fill(LanternColors.{% if account.is_asset %}good{% else %}bad{% endif %}, 0.1),
+            fill: true,
+            tension: 0.3,
+        }]
+    },
+    options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        plugins: {
+            legend: {
+                display: false,
+            }
+        },
+        scales: {
+            y: {
+                ticks: {
+                    callback: function(value) {
+                        return '$' + value.toLocaleString();
+                    }
+                }
+            }
+        }
+    }
+});
+</script>
+{% endif %}
+{% endblock %}

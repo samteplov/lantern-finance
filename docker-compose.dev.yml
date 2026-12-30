@@ -1,0 +1,18 @@
+# Local development only: live code and auto-reload (ENG-12).
+#
+#   docker compose -f docker-compose.yml -f docker-compose.dev.yml up -d --build
+#
+# Not loaded unless named with -f (unlike docker-compose.override.yml, which
+# Compose would pick up on its own), so production never runs host code.
+services:
+  app:
+    volumes:
+      - ./app:/app/app
+      - ./tasks:/app/tasks
+    command: uvicorn app.main:app --host 0.0.0.0 --port 8000 --reload --proxy-headers --forwarded-allow-ips='*'
+  worker:
+    # Celery doesn't reload: restart it after changing tasks/ or app/ code
+    # (docker compose -f docker-compose.yml -f docker-compose.dev.yml restart worker).
+    volumes:
+      - ./app:/app/app
+      - ./tasks:/app/tasks

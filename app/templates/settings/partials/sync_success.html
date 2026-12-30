@@ -1,0 +1,35 @@
+<div class="alert alert-success">
+    <svg xmlns="http://www.w3.org/2000/svg" class="stroke-current shrink-0 h-6 w-6" fill="none" viewBox="0 0 24 24">
+        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
+    </svg>
+    <div>
+        <div class="font-bold">Sync Complete!</div>
+        <div class="text-sm">
+            {% if stats.accounts_created > 0 %}{{ stats.accounts_created }} new accounts{% endif %}
+            {% if stats.accounts_updated > 0 %}{% if stats.accounts_created > 0 %}, {% endif %}{{ stats.accounts_updated }} accounts updated{% endif %}
+            {% if stats.transactions_created > 0 %}{% if stats.accounts_created > 0 or stats.accounts_updated > 0 %}, {% endif %}{{ stats.transactions_created }} new transactions{% endif %}
+            {% if stats.transactions_skipped > 0 %} ({{ stats.transactions_skipped }} skipped){% endif %}
+            {% if stats.accounts_failed > 0 %}, {{ stats.accounts_failed }} accounts failed{% endif %}
+        </div>
+        {% if stats.transfers_flagged %}
+        <div class="text-sm mt-1">
+            {{ stats.transfers_flagged }} new transaction{{ "s" if stats.transfers_flagged != 1 }} marked as
+            transfer{{ "s" if stats.transfers_flagged != 1 }} (left out of totals).
+            <a href="/transactions?transfer=only" class="link font-semibold">Review transfers</a>
+        </div>
+        {% endif %}
+    </div>
+</div>
+{% if stats.institution_errors %}
+<div class="alert alert-warning mt-2" role="alert">
+    <div>
+        <div class="font-bold">SimpleFIN reported a problem</div>
+        <div class="text-sm">The data that arrived was imported, but a connection may need attention (for example, signing in again at SimpleFIN Bridge).</div>
+        <div class="text-xs mt-1">
+            {% for message in stats.institution_errors %}
+            <div>{{ message }}</div>
+            {% endfor %}
+        </div>
+    </div>
+</div>
+{% endif %}

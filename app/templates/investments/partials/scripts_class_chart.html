@@ -1,0 +1,24 @@
+{% if class_breakdown %}
+<script>
+const portfolioClassCtx = document.getElementById('portfolioClassChart');
+if (portfolioClassCtx) {
+    new Chart(portfolioClassCtx, {
+        type: 'doughnut',
+        data: {
+            labels: [{% for item in class_breakdown %}{{ item.label|tojson }}{% if not loop.last %}, {% endif %}{% endfor %}],
+            datasets: [{
+                data: [{% for item in class_breakdown %}{{ item.amount }}{% if not loop.last %}, {% endif %}{% endfor %}],
+                backgroundColor: LanternColors.series.slice(),
+            }]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: {
+                legend: { position: 'right' }
+            }
+        }
+    });
+}
+</script>
+{% endif %}

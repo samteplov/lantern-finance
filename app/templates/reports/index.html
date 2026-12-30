@@ -1,0 +1,340 @@
+{% extends "base.html" %}
+
+{% block chart_scripts %}{% include "partials/chart_scripts.html" %}{% endblock %}
+
+{% block title %}Reports - {{ app_name }}{% endblock %}
+
+{% block content %}
+<div class="space-y-6">
+    <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+        <div>
+            <h1 class="text-2xl font-bold">Reports</h1>
+            <p class="text-base-content/70">Financial analysis for {{ nav.label }}</p>
+        </div>
+        <div class="flex flex-wrap gap-2">
+            <a href="/reports/annual" class="btn btn-primary btn-sm">Annual Report</a>
+            <a href="/reports/monthly-comparison" class="btn btn-outline btn-sm">
+                Monthly Comparison
+            </a>
+            {% include "partials/month_nav.html" %}
+        </div>
+    </div>
+
+    <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+        <!-- Monthly Summary -->
+        <div class="card bg-base-100 shadow">
+            <div class="card-body">
+                <h2 class="card-title">Monthly Summary</h2>
+                <div class="stats stats-vertical">
+                    <div class="stat px-0">
+                        <div class="stat-title">Income</div>
+                        <button
+                            class="stat-value text-success text-left hover:underline"
+                            hx-get="/reports/drilldown?year={{ selected_year }}&month={{ selected_month }}&metric=income"
+                            hx-target="#report-drilldown-content"
+                            hx-swap="innerHTML"
+                        >
+                            {{ monthly.total_income|money }}
+                        </button>
+                    </div>
+                    <div class="stat px-0">
+                        <div class="stat-title">Savings/Investments</div>
+                        <button
+                            class="stat-value text-primary text-left hover:underline"
+                            hx-get="/reports/drilldown?year={{ selected_year }}&month={{ selected_month }}&metric=savings_investments"
+                            hx-target="#report-drilldown-content"
+                            hx-swap="innerHTML"
+                        >
+                            {{ monthly.total_savings_investments|money }}
+                        </button>
+                    </div>
+                    <div class="stat px-0">
+                        <div class="stat-title">Spending</div>
+                        <button
+                            class="stat-value text-error text-left hover:underline"
+                            hx-get="/reports/drilldown?year={{ selected_year }}&month={{ selected_month }}&metric=spending"
+                            hx-target="#report-drilldown-content"
+                            hx-swap="innerHTML"
+                        >
+                            {{ monthly.total_spending|money }}
+                        </button>
+                    </div>
+                    <div class="stat px-0">
+                        <div class="stat-title">Net</div>
+                        <div class="stat-value {% if monthly.net >= 0 %}text-success{% else %}text-error{% endif %}">
+                            {{ monthly.net|money }}
+                        </div>
+                        {% if monthly.non_retirement_contributions > 0 %}
+                        <div class="stat-desc">
+                            Includes -{{ monthly.non_retirement_contributions|money }} contributions paid from income
+                        </div>
+                        {% endif %}
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Spending by Category -->
+        <div class="card bg-base-100 shadow">
+            <div class="card-body">
+                <h2 class="card-title">Spending by Category</h2>
+                {% if monthly.categories %}
+                <div class="h-64">
+                    <canvas id="categoryChart"></canvas>
+                </div>
+                {% else %}
+                <div class="flex items-center justify-center h-64 text-base-content/50">
+                    No spending data for this month
+                </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+
+    <!-- Cash Flow Sankey -->
+    {% with sankey=cash_flow_sankey,
+            sankey_empty="No income or spending for this month",
+            sankey_note="Same totals as the Monthly Summary. Contributions paid from income (brokerage, HYSA, an IRA funded from checking) come out of Income and are subtracted in Net. Contributions from accounts marked “Contributions come out of my paycheck” (TSP, 401k) and employer match enter separately and don't change Income or Surplus. Hover a band for its amount." %}
+    {% include "reports/partials/cash_flow_sankey.html" %}
+    {% endwith %}
+
+    <!-- Category Details -->
+    {% if monthly.categories %}
+    <div class="card bg-base-100 shadow">
+        <div class="card-body">
+            <h2 class="card-title">Category Breakdown</h2>
+            <div class="overflow-x-auto">
+                <table class="table">
+                    <thead>
+                        <tr>
+                            <th>Category</th>
+                            <th class="text-right">Amount</th>
+                            <th class="text-right">% of Total</th>
+                            <th></th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for cat in monthly.categories|sort(attribute='amount', reverse=True) %}
+                        <tr>
+                            <td>
+                                <div class="flex items-center gap-2">
+                                    <div class="w-3 h-3 rounded-full" style="background-color: {{ cat.color }};"></div>
+                                    {{ cat.name }}
+                                </div>
+                            </td>
+                            <td class="text-right">{{ cat.amount|money }}</td>
+                            <td class="text-right">
+                                {{ "{:.1f}".format(cat.amount / monthly.total_spending * 100 if monthly.total_spending > 0 else 0) }}%
+                            </td>
+                            <td>
+                                <progress class="progress progress-primary w-24" value="{{ cat.amount }}" max="{{ monthly.total_spending }}"></progress>
+                            </td>
+                        </tr>
+                        {# C-18: the subcategories included in the row above. #}
+                        {% for child in cat.children or [] %}
+                        <tr class="text-sm text-base-content/70">
+                            <td><span class="pl-5">&#8627; {{ child.name }}</span></td>
+                            <td class="text-right">{{ child.amount|money }}</td>
+                            <td class="text-right">{{ "{:.1f}".format(child.amount / monthly.total_spending * 100 if monthly.total_spending > 0 else 0) }}%</td>
+                            <td></td>
+                        </tr>
+                        {% endfor %}
+                        {% endfor %}
+                    </tbody>
+                    <tfoot>
+                        <tr class="font-bold">
+                            <td>Total</td>
+                            <td class="text-right">{{ monthly.total_spending|money }}</td>
+                            <td class="text-right">100%</td>
+                            <td></td>
+                        </tr>
+                    </tfoot>
+                </table>
+            </div>
+        </div>
+    </div>
+    {% endif %}
+
+    <!-- Net Worth History -->
+    <div class="card bg-base-100 shadow">
+        <div class="card-body">
+            <div class="flex justify-between items-center">
+                <h2 class="card-title">Net Worth Over Time</h2>
+                <a href="/reports/net-worth" class="btn btn-ghost btn-sm">View Details</a>
+            </div>
+            {% if net_worth_history %}
+            <div class="h-64">
+                <canvas id="netWorthChart"></canvas>
+            </div>
+            {% else %}
+            <div class="flex items-center justify-center h-64 text-base-content/50">
+                No net worth history available
+            </div>
+            {% endif %}
+        </div>
+    </div>
+
+    <!-- Asset Allocation -->
+    <div class="card bg-base-100 shadow">
+        <div class="card-body">
+            <h2 class="card-title">Asset Allocation</h2>
+            {% if balances.accounts %}
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                <div class="h-64">
+                    <canvas id="assetChart"></canvas>
+                </div>
+                <div class="overflow-x-auto">
+                    <table class="table table-sm">
+                        <thead>
+                            <tr>
+                                <th>Account</th>
+                                <th class="text-right">Balance</th>
+                                <th class="text-right">% of Total</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for account in balances.accounts|selectattr('counts_as_asset')|sort(attribute='balance', reverse=True) %}
+                            <tr>
+                                <td>
+                                    <div class="font-medium">{{ account.name }}</div>
+                                    <div class="text-sm text-base-content/70">{{ account.institution }}</div>
+                                </td>
+                                <td class="text-right text-success">{{ account.balance|money }}</td>
+                                <td class="text-right">
+                                    {{ "{:.1f}".format(account.balance / balances.total_assets * 100 if balances.total_assets > 0 else 0) }}%
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+            {% else %}
+            <div class="flex items-center justify-center h-32 text-base-content/50">
+                No accounts available
+            </div>
+            {% endif %}
+        </div>
+    </div>
+
+    <dialog id="report-drilldown-modal" class="modal">
+        <div class="modal-box w-11/12 max-w-5xl">
+            <form method="dialog">
+                <button class="btn btn-sm btn-circle btn-ghost absolute right-2 top-2" aria-label="Close">✕</button>
+            </form>
+            <div id="report-drilldown-content" data-modal-content="report-drilldown-modal">
+                <div class="py-8 text-center text-base-content/60">Select Income or Spending to view details.</div>
+            </div>
+        </div>
+        <form method="dialog" class="modal-backdrop">
+            <button>close</button>
+        </form>
+    </dialog>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+// The drilldown dialog opens from drilldown-modal.js (UI-32).
+
+// Category Pie Chart
+{% if monthly.categories %}
+const categoryCtx = document.getElementById('categoryChart').getContext('2d');
+new Chart(categoryCtx, {
+    type: 'doughnut',
+    data: {
+        labels: [{% for cat in monthly.categories %}{{ cat.name|tojson }}{% if not loop.last %}, {% endif %}{% endfor %}],
+        datasets: [{
+            data: [{% for cat in monthly.categories %}{{ cat.amount }}{% if not loop.last %}, {% endif %}{% endfor %}],
+            backgroundColor: [{% for cat in monthly.categories %}{{ cat.color|tojson }}{% if not loop.last %}, {% endif %}{% endfor %}],
+        }]
+    },
+    options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        plugins: {
+            legend: {
+                position: 'right',
+            }
+        }
+    }
+});
+{% endif %}
+
+// Net Worth Line Chart
+{% if net_worth_history %}
+const nwCtx = document.getElementById('netWorthChart').getContext('2d');
+new Chart(nwCtx, {
+    type: 'line',
+    data: {
+        datasets: [{
+            label: 'Net Worth',
+            data: [{% for point in net_worth_history %}{ x: '{{ point.full_date }}', y: {{ point.net_worth }} }{% if not loop.last %}, {% endif %}{% endfor %}],
+            borderColor: LanternColors.primary,
+            backgroundColor: LanternColors.fill(LanternColors.primary, 0.12),
+            fill: true,
+            tension: 0.3,
+        }]
+    },
+    options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        plugins: {
+            legend: {
+                display: false,
+            }
+        },
+        scales: {
+            x: {
+                type: 'time',
+                time: {
+                    // No forced unit: Chart.js picks days, months or years to fit
+                    // the range, so a multi-year range shows its years (UI-27).
+                    tooltipFormat: 'MMM d, yyyy',
+                },
+                ticks: {
+                    maxRotation: 0,
+                    autoSkip: true,
+                }
+            },
+            y: {
+                ticks: {
+                    callback: function(value) {
+                        return '$' + value.toLocaleString();
+                    }
+                }
+            }
+        }
+    }
+});
+{% endif %}
+
+// Asset Allocation Chart
+{% if balances.accounts %}
+const assetCtx = document.getElementById('assetChart').getContext('2d');
+const assetAccounts = [{% for a in balances.accounts if a.counts_as_asset %}{{ a.name|tojson }}{% if not loop.last %}, {% endif %}{% endfor %}];
+const assetBalances = [{% for a in balances.accounts if a.counts_as_asset %}{{ a.balance }}{% if not loop.last %}, {% endif %}{% endfor %}];
+const colors = LanternColors.series.slice(0, 8);
+
+new Chart(assetCtx, {
+    type: 'pie',
+    data: {
+        labels: assetAccounts,
+        datasets: [{
+            data: assetBalances,
+            backgroundColor: colors.slice(0, assetAccounts.length),
+        }]
+    },
+    options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        plugins: {
+            legend: {
+                position: 'right',
+            }
+        }
+    }
+});
+{% endif %}
+</script>
+{% endblock %}

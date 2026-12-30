@@ -1,0 +1,141 @@
+{% extends "base.html" %}
+
+{% block title %}Properties - {{ app_name }}{% endblock %}
+
+{% block content %}
+<div class="space-y-6">
+    <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+        <div>
+            <h1 class="text-2xl font-bold">Real Estate</h1>
+            <p class="text-base-content/70">Track rental cash flow, receipts, property values, and returns</p>
+        </div>
+        <a href="/properties/new" class="btn btn-primary">
+            <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4" />
+            </svg>
+            Add Property
+        </a>
+    </div>
+
+    <!-- Summary Stats -->
+    <div class="stats stats-vertical sm:stats-horizontal shadow bg-base-100 w-full">
+        <div class="stat">
+            <div class="stat-title">Total Value</div>
+            <div class="stat-value text-primary">{{ total_value|money(0) }}</div>
+        </div>
+        <div class="stat">
+            <div class="stat-title">Total Equity</div>
+            <div class="stat-value {{ 'text-success' if total_equity >= 0 else 'text-error' }}">{{ total_equity|money(0) }}</div>
+        </div>
+        <div class="stat">
+            <div class="stat-title">Total Loans</div>
+            <div class="stat-value text-error">{{ total_loans|money(0) }}</div>
+        </div>
+    </div>
+
+    {% include "properties/partials/rental_summary.html" %}
+    <details class="card bg-base-100 shadow p-4"><summary class="cursor-pointer">Broad rental categories · {{ cash_flow_month_label }}</summary>
+      <p class="mt-2">Income: {{ cash_flow.total_income|money }} · Expenses: {{ cash_flow.total_expenses|money }} · Net: {{ cash_flow.net|money }}</p>
+      <p class="text-sm text-base-content/70">Includes assigned and unassigned transactions in your <a href="/categories" class="link">configured rental categories</a>. These totals are separate from the assigned-property report above; do not add them together.</p>
+    </details>
+    <p class="text-sm text-base-content/70">Open a property to assign rental transactions, categorize expenses, and attach PDF receipts. Existing broad rental categories remain unchanged.</p>
+
+    <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+        {% for item in properties %}
+        <div class="card bg-base-100 shadow">
+            <div class="card-body">
+                <div class="flex justify-between items-start">
+                    <div>
+                        <h2 class="card-title"><a class="link link-hover" href="/properties/{{ item.property.id }}?year={{ year }}&month={{ month }}">{{ item.property.name }}</a></h2>
+                        <p class="text-sm text-base-content/70">{{ item.property.full_address }}</p>
+                    </div>
+                    <div class="dropdown dropdown-end">
+                        <label tabindex="0" class="btn btn-ghost btn-sm">
+                            <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 5v.01M12 12v.01M12 19v.01M12 6a1 1 0 110-2 1 1 0 010 2zm0 7a1 1 0 110-2 1 1 0 010 2zm0 7a1 1 0 110-2 1 1 0 010 2z" />
+                            </svg>
+                        </label>
+                        <ul tabindex="0" class="dropdown-content z-[1] menu p-2 shadow bg-base-100 rounded-box w-52">
+                            <li><a href="/properties/{{ item.property.id }}">View Details & Update Value</a></li>
+                            <li><a href="/properties/{{ item.property.id }}/edit">Edit Property</a></li>
+                            {% if item.property.zillow_url|safe_href %}
+                            <li>
+                                <a href="{{ item.property.zillow_url|safe_href }}" target="_blank" rel="noopener noreferrer">
+                                    View on Zillow/Redfin
+                                </a>
+                            </li>
+                            {% endif %}
+                        </ul>
+                    </div>
+                </div>
+
+                <div class="divider my-2"></div>
+
+                {% if item.property.ownership_percent < 100 %}
+                <div class="badge badge-outline badge-sm mb-2">{{ item.property.ownership_percent }}% ownership</div>
+                {% endif %}
+
+                <div class="grid grid-cols-3 gap-4 text-center">
+                    <div>
+                        <div class="text-sm text-base-content/70">Your Value</div>
+                        <div class="text-lg font-semibold">
+                            {% if item.adjusted_value %}
+                            {{ item.adjusted_value|money(0) }}
+                            {% else %}
+                            —
+                            {% endif %}
+                        </div>
+                        {% if item.property.ownership_percent < 100 and item.full_value %}
+                        <div class="text-xs text-base-content/50">Full: {{ item.full_value|money(0) }}</div>
+                        {% endif %}
+                    </div>
+                    <div>
+                        <div class="text-sm text-base-content/70">Your Loan</div>
+                        <div class="text-lg font-semibold text-error">
+                            {% if item.loan_balance %}
+                            {{ item.loan_balance|money(0) }}
+                            {% else %}
+                            —
+                            {% endif %}
+                        </div>
+                        {% if item.property.ownership_percent < 100 and item.full_loan %}
+                        <div class="text-xs text-base-content/50">Full: {{ item.full_loan|money(0) }}</div>
+                        {% endif %}
+                    </div>
+                    <div>
+                        <div class="text-sm text-base-content/70">Your Equity</div>
+                        <div class="text-lg font-semibold {{ 'text-error' if item.counted_equity < 0 else 'text-success' }}">
+                            {% if item.equity is not none or item.counted_equity %}
+                            {{ item.counted_equity|money(0) }}
+                            {% else %}
+                            —
+                            {% endif %}
+                        </div>
+                        {% if item.equity is none and item.counted_equity %}
+                        <div class="text-xs text-base-content/50">No value entered: counts the loan</div>
+                        {% endif %}
+                    </div>
+                </div>
+
+                <a class="btn btn-primary btn-sm mt-4" href="/properties/{{ item.property.id }}?year={{ year }}&month={{ month }}">Rental details & receipts</a>
+                <p class="text-sm">Lifetime return: {{ item.performance.total_return|money if item.performance.total_return is not none else 'Unavailable' }} · {{ '{:,.2f}%'.format(item.performance.roi) if item.performance.roi is not none else '—' }}</p>
+                {% if item.property.value_last_updated %}
+                <div class="text-xs text-base-content/50 mt-2">
+                    Value updated: {{ item.property.value_last_updated.strftime('%Y-%m-%d') }}
+                </div>
+                {% endif %}
+            </div>
+        </div>
+        {% else %}
+        <div class="card bg-base-100 shadow col-span-full">
+            <div class="card-body text-center">
+                <p class="text-base-content/70">No properties yet. Add your first property to start tracking.</p>
+                <div class="card-actions justify-center mt-4">
+                    <a href="/properties/new" class="btn btn-primary">Add Property</a>
+                </div>
+            </div>
+        </div>
+        {% endfor %}
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,243 @@
+{% extends "base.html" %}
+
+{% block chart_scripts %}{% include "partials/chart_scripts.html" %}{% endblock %}
+
+{% block title %}{{ property.name }} - {{ app_name }}{% endblock %}
+
+{% block content %}
+<div class="space-y-6">
+    <div class="flex items-center gap-4">
+        <a href="/properties" class="btn btn-ghost btn-sm">
+            <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7" />
+            </svg>
+            Back
+        </a>
+        <div class="flex-1">
+            <h1 class="text-2xl font-bold">{{ property.name }}</h1>
+            <p class="text-base-content/70">{{ property.full_address }}</p>
+        </div>
+        <a href="/properties/{{ property.id }}/edit" class="btn btn-outline btn-sm">Edit</a>
+    </div>
+
+    {% if property.ownership_percent < 100 %}
+    <div class="alert alert-info mb-4">
+        <svg xmlns="http://www.w3.org/2000/svg" class="stroke-current shrink-0 h-6 w-6" fill="none" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" /></svg>
+        <span>You own <strong>{{ property.ownership_percent }}%</strong> of this property. Values below reflect your share.</span>
+    </div>
+    {% endif %}
+
+    <!-- Summary Stats -->
+    <div class="stats stats-vertical sm:stats-horizontal shadow bg-base-100 w-full">
+        <div class="stat">
+            <div class="stat-title">{% if property.ownership_percent < 100 %}Your Value{% else %}Current Value{% endif %}</div>
+            <div class="stat-value text-primary">
+                {% if adjusted_value %}
+                {{ adjusted_value|money(0) }}
+                {% else %}
+                —
+                {% endif %}
+            </div>
+            {% if property.ownership_percent < 100 and full_value %}
+            <div class="stat-desc">Full: {{ full_value|money(0) }}</div>
+            {% elif property.value_last_updated %}
+            <div class="stat-desc">Updated {{ property.value_last_updated.strftime('%Y-%m-%d') }}</div>
+            {% endif %}
+        </div>
+        <div class="stat">
+            <div class="stat-title">{% if property.ownership_percent < 100 %}Your Loan{% else %}Loan Balance{% endif %}</div>
+            <div class="stat-value text-error">
+                {% if loan_balance %}
+                {{ loan_balance|money(0) }}
+                {% else %}
+                —
+                {% endif %}
+            </div>
+            {% if property.ownership_percent < 100 and full_loan %}
+            <div class="stat-desc">Full: {{ full_loan|money(0) }}</div>
+            {% elif property.loan_account %}
+            <div class="stat-desc">{{ property.loan_account.name }}</div>
+            {% endif %}
+        </div>
+        <div class="stat">
+            <div class="stat-title">{% if property.ownership_percent < 100 %}Your Equity{% else %}Equity{% endif %}</div>
+            <div class="stat-value {{ 'text-error' if equity is not none and equity < 0 else 'text-success' }}">
+                {% if equity is not none %}
+                {{ equity|money(0) }}
+                {% else %}
+                —
+                {% endif %}
+            </div>
+            {% if adjusted_value and equity %}
+            <div class="stat-desc">{{ "{:.1f}".format(equity / adjusted_value * 100) }}% of value</div>
+            {% endif %}
+        </div>
+    </div>
+
+    {# UI-42: the rental section's forms and links swap just this section (no
+       full reload, scroll kept); the routes still redirect, so it all works
+       without JavaScript too. The flash message comes along out-of-band. #}
+    <div id="rental-details" class="space-y-6" hx-boost="true" hx-target="#rental-details" hx-select="#rental-details"
+         hx-swap="outerHTML show:none" hx-select-oob="#flash-area">
+    {% include "properties/partials/rental_details.html" %}
+    </div>
+
+    <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+        <!-- Purchase Info -->
+        <div class="card bg-base-100 shadow">
+            <div class="card-body">
+                <h2 class="card-title">Purchase Information</h2>
+                <div class="overflow-x-auto">
+                    <table class="table">
+                        <tbody>
+                            <tr>
+                                <td class="text-base-content/70">Ownership</td>
+                                <td>{{ property.ownership_percent }}%</td>
+                            </tr>
+                            <tr>
+                                <td class="text-base-content/70">Purchase Date</td>
+                                <td>{{ property.purchase_date if property.purchase_date else '—' }}</td>
+                            </tr>
+                            <tr>
+                                <td class="text-base-content/70">Purchase Price</td>
+                                <td>
+                                    {% if property.purchase_price %}
+                                    {{ property.purchase_price|money(0) }}
+                                    {% else %}
+                                    —
+                                    {% endif %}
+                                </td>
+                            </tr>
+                            {% if property.purchase_price and property.current_value %}
+                            <tr>
+                                <td class="text-base-content/70">Appreciation</td>
+                                <td class="{% if property.current_value > property.purchase_price %}text-success{% elif property.current_value < property.purchase_price %}text-error{% endif %}">
+                                    {{ (property.current_value - property.purchase_price)|money(0) }}
+                                    ({{ "{:.1f}".format((property.current_value - property.purchase_price) / property.purchase_price * 100) }}%)
+                                </td>
+                            </tr>
+                            {% endif %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        <!-- Update Value -->
+        <div class="card bg-base-100 shadow">
+            <div class="card-body">
+                <h2 class="card-title">Update Value</h2>
+                <form
+                    hx-post="/properties/{{ property.id }}/update-value"
+                    hx-target="#value-status"
+                    hx-swap="innerHTML"
+                    class="flex gap-2 items-end"
+                >
+                    <div class="form-control flex-1">
+                        <label class="label">
+                            <span class="label-text">Current Value</span>
+                        </label>
+                        {# DaisyUI 4 input with a prefix (input-group was DaisyUI 2, UI-25). #}
+                        <label class="input input-bordered flex items-center gap-2">
+                            <span class="text-base-content/60">$</span>
+                            <input
+                                type="number"
+                                name="value"
+                                value="{{ '{:.2f}'.format(property.current_value) if property.current_value else '' }}"
+                                class="grow"
+                                step="0.01"
+                                min="0"
+                                placeholder="550000"
+                                aria-label="Current value"
+                                required
+                            />
+                        </label>
+                    </div>
+                    <button type="submit" class="btn btn-primary">Update</button>
+                </form>
+                <div id="value-status" class="mt-2"></div>
+
+                {% if property.zillow_url %}
+                <div class="divider text-xs">Auto-Fetch from Listing</div>
+                <div class="flex flex-wrap gap-2">
+                    <button
+                        hx-post="/properties/{{ property.id }}/refresh-value"
+                        hx-target="#value-status"
+                        hx-swap="innerHTML"
+                        hx-disabled-elt="this"
+                        class="btn btn-secondary btn-sm"
+                    >
+                        <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+                        </svg>
+                        Refresh from Zillow/Redfin
+                    </button>
+                    {% if property.zillow_url|safe_href %}
+                    <a href="{{ property.zillow_url|safe_href }}" target="_blank" rel="noopener noreferrer" class="btn btn-outline btn-sm">
+                        View Listing
+                        <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14" />
+                        </svg>
+                    </a>
+                    {% endif %}
+                </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+
+    <!-- Value History Chart -->
+    {% if value_history %}
+    <div class="card bg-base-100 shadow">
+        <div class="card-body">
+            <h2 class="card-title">Value History</h2>
+            <div class="h-64">
+                <canvas id="valueChart"></canvas>
+            </div>
+        </div>
+    </div>
+    {% endif %}
+</div>
+{% endblock %}
+
+{% block scripts %}
+{% if value_history %}
+<script>
+// In a function: Back after a #rental-details swap restores the page from htmx's
+// history cache and runs this again, and a second top-level `const ctx` threw.
+(function () {
+const ctx = document.getElementById('valueChart').getContext('2d');
+new Chart(ctx, {
+    type: 'line',
+    data: {
+        labels: [{% for v in value_history %}'{{ v.date }}'{% if not loop.last %}, {% endif %}{% endfor %}],
+        datasets: [{
+            label: 'Property Value',
+            data: [{% for v in value_history %}{{ v.value }}{% if not loop.last %}, {% endif %}{% endfor %}],
+            borderColor: LanternColors.primary,
+            backgroundColor: LanternColors.fill(LanternColors.primary, 0.12),
+            fill: true,
+            tension: 0.3,
+        }]
+    },
+    options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        plugins: {
+            legend: { display: false }
+        },
+        scales: {
+            y: {
+                ticks: {
+                    callback: function(value) {
+                        return '$' + value.toLocaleString();
+                    }
+                }
+            }
+        }
+    }
+});
+})();
+</script>
+{% endif %}
+{% endblock %}

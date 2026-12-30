@@ -1,0 +1,71 @@
+<div class="card bg-base-100 shadow">
+    <div class="card-body">
+        <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+            <h2 class="card-title">All Holdings</h2>
+            <input aria-label="Search holdings"
+                id="all-holdings-search"
+                type="text"
+                class="input input-bordered input-sm w-full sm:max-w-xs"
+                placeholder="Search ticker, account, type..."
+            />
+        </div>
+        <div class="overflow-x-auto">
+            <table class="table table-sm" id="all-holdings-table">
+                <thead>
+                    <tr>
+                        <th data-sort-key="account" data-sort-type="text" class="cursor-pointer">Account</th>
+                        <th data-sort-key="ticker" data-sort-type="text" class="cursor-pointer">Ticker</th>
+                        <th data-sort-key="type" data-sort-type="text" class="cursor-pointer">Type</th>
+                        <th data-sort-key="shares" data-sort-type="number" class="text-right cursor-pointer">Shares</th>
+                        <th data-sort-key="price" data-sort-type="number" class="text-right cursor-pointer">Price</th>
+                        <th data-sort-key="value" data-sort-type="number" class="text-right cursor-pointer">Value</th>
+                        <th data-sort-key="gain_loss" data-sort-type="number" class="text-right cursor-pointer">Gain/Loss</th>
+                    </tr>
+                </thead>
+                <tbody id="all-holdings-tbody">
+                    {% for holding in holdings %}
+                    <tr
+                        data-search="{{ (holding.account_name ~ ' ' ~ holding.ticker ~ ' ' ~ (holding.holding_class or 'uncategorized'))|lower }}"
+                        data-account="{{ holding.account_name|lower }}"
+                        data-ticker="{{ holding.ticker|lower }}"
+                        data-type="{{ (holding.holding_class or 'uncategorized')|lower }}"
+                        data-shares="{{ holding.shares }}"
+                        data-price="{{ holding.price if holding.price is not none else '' }}"
+                        data-value="{{ holding.market_value if holding.market_value is not none else '' }}"
+                        data-gain_loss="{{ holding.gain_loss if holding.gain_loss is not none else '' }}"
+                    >
+                        <td>{{ holding.account_name }}</td>
+                        <td class="font-medium">{{ holding.ticker }}</td>
+                        <td>{{ (holding.holding_class or 'uncategorized')|replace('_', ' ')|title }}</td>
+                        <td class="text-right">{{ "{:,.4f}".format(holding.shares) }}</td>
+                        <td class="text-right">
+                            {% if holding.price is not none %}
+                            {{ holding.price|money }}
+                            {% if holding.last_price_updated is stale_price %}
+                                <span class="badge badge-warning badge-xs ml-1" title="Price last updated {{ holding.last_price_updated|local_time }}; prices more than {{ STALE_PRICE_HOURS }} hours old are flagged">stale</span>
+                                {% endif %}
+                            {% else %}
+                            —
+                            {% endif %}
+                        </td>
+                        <td class="text-right">
+                            {% if holding.market_value is not none %}
+                            {{ holding.market_value|money }}
+                            {% else %}
+                            —
+                            {% endif %}
+                        </td>
+                        <td class="text-right {% if holding.gain_loss is not none and holding.gain_loss >= 0 %}text-success{% elif holding.gain_loss is not none %}text-error{% endif %}">
+                            {% if holding.gain_loss is not none %}
+                            {{ holding.gain_loss|money(sign=True) }}
+                            {% else %}
+                            —
+                            {% endif %}
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>

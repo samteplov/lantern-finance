@@ -1,0 +1,83 @@
+{% if monthly_flow_trend.points %}
+<script>
+const monthlyFlowTrendCtx = document.getElementById('monthlyFlowTrendChart');
+if (monthlyFlowTrendCtx) {
+    new Chart(monthlyFlowTrendCtx, {
+        type: 'bar',
+        data: {
+            datasets: [
+                {
+                    label: 'Retirement Contributions',
+                    data: [{% for point in monthly_flow_trend.points %}{ x: '{{ point.x }}', y: {{ point.retirement_contributions }} }{% if not loop.last %}, {% endif %}{% endfor %}],
+                    backgroundColor: LanternColors.fill(LanternColors.primary, 0.8),
+                    borderColor: LanternColors.primary,
+                    borderWidth: 1,
+                    stack: 'contrib',
+                },
+                {
+                    label: 'Non-Retirement Contributions',
+                    data: [{% for point in monthly_flow_trend.points %}{ x: '{{ point.x }}', y: {{ point.non_retirement_contributions }} }{% if not loop.last %}, {% endif %}{% endfor %}],
+                    backgroundColor: LanternColors.fill(LanternColors.good, 0.8),
+                    borderColor: LanternColors.good,
+                    borderWidth: 1,
+                    stack: 'contrib',
+                },
+                {
+                    label: 'Employer Match',
+                    data: [{% for point in monthly_flow_trend.points %}{ x: '{{ point.x }}', y: {{ point.employer_match }} }{% if not loop.last %}, {% endif %}{% endfor %}],
+                    backgroundColor: LanternColors.fill(LanternColors.teal, 0.8),
+                    borderColor: LanternColors.teal,
+                    borderWidth: 1,
+                    stack: 'contrib',
+                },
+                {
+                    label: 'HYSA Savings',
+                    data: [{% for point in monthly_flow_trend.points %}{ x: '{{ point.x }}', y: {{ point.hysa_savings }} }{% if not loop.last %}, {% endif %}{% endfor %}],
+                    backgroundColor: LanternColors.fill(LanternColors.violet, 0.8),
+                    borderColor: LanternColors.violet,
+                    borderWidth: 1,
+                    stack: 'contrib',
+                },
+                {
+                    type: 'line',
+                    label: 'Total Contributions',
+                    data: [{% for point in monthly_flow_trend.points %}{ x: '{{ point.x }}', y: {{ point.total }} }{% if not loop.last %}, {% endif %}{% endfor %}],
+                    borderColor: LanternColors.accent,
+                    backgroundColor: LanternColors.fill(LanternColors.accent, 0.12),
+                    tension: 0.25,
+                    borderWidth: 2,
+                    pointRadius: 2,
+                    pointHoverRadius: 4,
+                }
+            ]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            interaction: {
+                mode: 'index',
+                intersect: false,
+            },
+            scales: {
+                x: {
+                    type: 'time',
+                    time: {
+                        unit: 'month',
+                        tooltipFormat: 'MMM yyyy',
+                    },
+                    stacked: true,
+                },
+                y: {
+                    stacked: true,
+                    ticks: {
+                        callback: function(value) {
+                            return '$' + Number(value).toLocaleString();
+                        }
+                    }
+                }
+            }
+        }
+    });
+}
+</script>
+{% endif %}

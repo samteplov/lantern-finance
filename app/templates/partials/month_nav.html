@@ -1,0 +1,26 @@
+{# Shared month navigation (UI-40): Prev / month picker / Next, plus a way
+   back to this month. Needs `nav` from app.periods.month_nav(). The picker is
+   a plain GET form, so it works without JavaScript (press Enter). #}
+<div class="flex flex-wrap items-center gap-2">
+    <form method="get" action="{{ nav.base_url }}" role="group" aria-label="Choose month">
+        {% for key, val in nav.keep.items() %}<input type="hidden" name="{{ key }}" value="{{ val }}">{% endfor %}
+        {# Hidden inputs stay outside .join: its rounded ends use :first-child/:last-child. #}
+        <div class="join">
+        {% if nav.prev_url %}
+        <a href="{{ nav.prev_url }}" class="btn btn-sm join-item" aria-label="Previous month" title="Previous month">&lsaquo;</a>
+        {% else %}
+        <span class="btn btn-sm join-item btn-disabled" aria-disabled="true">&lsaquo;</span>
+        {% endif %}
+        <input type="month" name="period" value="{{ nav.value }}" min="{{ nav.min }}" max="{{ nav.max }}"
+               pattern="[0-9]{4}-[0-9]{2}" placeholder="YYYY-MM"
+               class="input input-bordered input-sm join-item w-40" aria-label="Month"
+               onchange="if (/^\d{4}-(0[1-9]|1[0-2])$/.test(this.value) &amp;&amp; this.value >= this.min &amp;&amp; this.value <= this.max) this.form.submit()">
+        {% if nav.next_url %}
+        <a href="{{ nav.next_url }}" class="btn btn-sm join-item" aria-label="Next month" title="Next month">&rsaquo;</a>
+        {% else %}
+        <span class="btn btn-sm join-item btn-disabled" aria-disabled="true">&rsaquo;</span>
+        {% endif %}
+        </div>
+    </form>
+    {% if not nav.is_current %}<a href="{{ nav.current_url }}" class="btn btn-ghost btn-sm">This month</a>{% endif %}
+</div>

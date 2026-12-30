@@ -1,0 +1,15 @@
+{# Lantern's mark: a tin lantern whose window holds three rising bars. The frame
+   takes the text colour and the bars the theme's amber accent, so it suits both
+   themes. Include with `{% set logo_class = "h-8 w-8" %}` set first to size it.
+   The same drawing, on a navy tile, is app/static/favicon.svg. #}
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" class="{{ logo_class | default('h-8 w-8') }} flex-none text-base-content" aria-hidden="true" focusable="false">
+    <circle cx="32" cy="7.5" r="3" fill="none" class="stroke-current" stroke-width="2.4"/>
+    <path d="M32 10.5 44 23H20z" class="fill-current"/>
+    <rect x="19" y="23" width="26" height="3.5" rx="1" class="fill-current"/>
+    <path d="M21 26.5h22v20H21z" fill="none" class="stroke-current" stroke-width="3" stroke-linejoin="round"/>
+    <rect x="25.2" y="38" width="3.8" height="6" rx="1.2" class="fill-accent" opacity="0.55"/>
+    <rect x="30.9" y="33.5" width="3.8" height="10.5" rx="1.2" class="fill-accent" opacity="0.8"/>
+    <rect x="36.6" y="29" width="3.8" height="15" rx="1.2" class="fill-accent"/>
+    <rect x="19" y="46.5" width="26" height="4" rx="1" class="fill-current"/>
+    <path d="M22 50.5h20l-2 4H24z" class="fill-current"/>
+</svg>

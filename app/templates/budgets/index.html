@@ -1,0 +1,159 @@
+{% extends "base.html" %}
+
+{% block title %}Budgets - {{ app_name }}{% endblock %}
+
+{% block content %}
+<div class="space-y-6">
+    <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+        <div>
+            <h1 class="text-2xl font-bold">Budgets</h1>
+            <p class="text-base-content/70">Monthly spending targets by category</p>
+        </div>
+        {% include "partials/month_nav.html" %}
+    </div>
+
+    <div class="stats stats-vertical sm:stats-horizontal shadow bg-base-100 w-full">
+        <div class="stat">
+            <div class="stat-title">Budgeted ({{ selected_label }})</div>
+            <div class="stat-value text-primary">{{ total_budget|money }}</div>
+        </div>
+        <div class="stat">
+            <div class="stat-title">Actual Spend</div>
+            <div class="stat-value text-error">{{ total_actual|money }}</div>
+        </div>
+        <div class="stat">
+            <div class="stat-title">Remaining</div>
+            <div class="stat-value {% if remaining_total >= 0 %}text-success{% else %}text-error{% endif %}">
+                {{ remaining_total|money }}
+            </div>
+        </div>
+    </div>
+
+    <div class="card bg-base-100 shadow">
+        <div class="card-body">
+            <h2 class="card-title">Add or Update Budget</h2>
+            <form hx-post="/budgets" hx-swap="none" class="grid grid-cols-1 md:grid-cols-4 gap-3 items-end">
+                <div class="form-control md:col-span-2">
+                    <label class="label"><span class="label-text">Category</span></label>
+                    <select aria-label="Category" id="budget-category" name="category_id" class="select select-bordered" required>
+                        <option value="" disabled selected>Select category</option>
+                        {% for category in spending_categories %}
+                        <option value="{{ category.id }}">{{ category.name }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div class="form-control">
+                    <label class="label"><span class="label-text">Monthly Amount</span></label>
+                    <input aria-label="Monthly Amount" id="budget-amount" type="number" name="monthly_amount" class="input input-bordered" step="0.01" min="0" required />
+                </div>
+                <button type="submit" class="btn btn-primary">Save Budget</button>
+            </form>
+        </div>
+    </div>
+
+    <div class="card bg-base-100 shadow">
+        <div class="card-body">
+            <h2 class="card-title">Budget vs Actual ({{ selected_label }})</h2>
+            <div class="overflow-x-auto">
+                <table class="table table-sm">
+                    <thead>
+                        <tr>
+                            <th>Category</th>
+                            <th class="text-right">Budget</th>
+                            <th class="text-right">Actual</th>
+                            <th class="text-right">Remaining</th>
+                            <th class="w-64">Utilization</th>
+                            <th></th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for row in rows %}
+                        <tr>
+                            <td>
+                                <div class="flex items-center gap-2">
+                                    <span class="w-3 h-3 rounded-full inline-block" style="background-color: {{ row.category_color }}"></span>
+                                    {{ row.category_name }}
+                                    {# C-18 #}
+                                    {% if row.includes %}<span class="block text-xs text-base-content/60">Includes {{ row.includes|join(", ") }}</span>{% endif %}
+                                    {% if row.inside_budgeted_parent %}<span class="block text-xs text-base-content/60">Also counted in its parent's budget</span>{% endif %}
+                                </div>
+                            </td>
+                            <td class="text-right">{{ row.monthly_amount|money }}</td>
+                            <td class="text-right text-error">{{ row.actual_spend|money }}</td>
+                            <td class="text-right {% if row.remaining >= 0 %}text-success{% else %}text-error{% endif %}">
+                                {{ row.remaining|money }}
+                            </td>
+                            <td>
+                                <progress
+                                    class="progress {% if row.utilization_pct <= 80 %}progress-success{% elif row.utilization_pct <= 100 %}progress-warning{% else %}progress-error{% endif %}"
+                                    value="{{ row.utilization_pct if row.utilization_pct <= 100 else 100 }}"
+                                    max="100"
+                                ></progress>
+                                <div class="text-xs text-base-content/70 mt-1">{{ "{:.1f}".format(row.utilization_pct) }}%</div>
+                            </td>
+                            <td>
+                                <div class="flex gap-2 justify-end">
+                                    <form hx-post="/budgets/{{ row.budget_id }}/update" hx-swap="none" class="flex gap-2 items-center">
+                                        <input aria-label="Monthly budget for {{ row.category_name }}" type="number" name="monthly_amount" step="0.01" min="0" value="{{ row.monthly_amount }}" class="input input-bordered input-xs w-24" required />
+                                        <button type="submit" class="btn btn-ghost btn-xs">Update</button>
+                                    </form>
+                                    <button
+                                        class="btn btn-ghost btn-xs text-error"
+                                        hx-delete="/budgets/{{ row.budget_id }}"
+                                        hx-confirm="Delete budget for {{ row.category_name }}?"
+                                    >
+                                        Delete
+                                    </button>
+                                </div>
+                            </td>
+                        </tr>
+                        {% else %}
+                        <tr>
+                            <td colspan="6" class="text-center text-base-content/70">No budgets yet. Add your first category budget above.</td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    {% if unbudgeted %}
+    <div class="card bg-base-100 shadow">
+        <div class="card-body">
+            <h2 class="card-title">Unbudgeted Spending ({{ selected_label }})</h2>
+            <div class="overflow-x-auto">
+                <table class="table table-sm">
+                    <thead>
+                        <tr>
+                            <th>Category</th>
+                            <th class="text-right">Actual Spend</th>
+                            <th></th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for item in unbudgeted %}
+                        <tr>
+                            <td>
+                                <div class="flex items-center gap-2">
+                                    <span class="w-3 h-3 rounded-full inline-block" style="background-color: {{ item.category_color }}"></span>
+                                    {{ item.category_name }}
+                                </div>
+                            </td>
+                            <td class="text-right text-warning">{{ item.actual_spend|money }}</td>
+                            <td class="text-right">
+                                {# UI-35: picks the category in the form above. #}
+                                <button type="button" class="btn btn-ghost btn-xs" aria-label="Add a budget for {{ item.category_name }}"
+                                    data-budget-category="{{ item.category_id }}"
+                                    onclick="const s = document.getElementById('budget-category'); s.value = this.dataset.budgetCategory; s.scrollIntoView({block: 'center'}); document.getElementById('budget-amount').focus();">+ Budget</button>
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+    {% endif %}
+</div>
+{% endblock %}

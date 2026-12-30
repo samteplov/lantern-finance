@@ -1,0 +1,22 @@
+<div class="card bg-base-100 shadow">
+  <div class="card-body">
+    <div class="flex flex-wrap items-center justify-between gap-2"><h2 class="card-title">Rental income & expenses</h2><a href="/properties/rental-categories" class="btn btn-outline btn-sm" hx-boost="false">Manage expense categories</a></div>
+    {% include "partials/month_nav.html" %}{# UI-40 #}
+    <div class="overflow-x-auto">
+      <table class="table">
+        <thead><tr><th>Period</th><th>Income</th><th>Expenses</th><th>Net cash flow</th></tr></thead>
+        <tbody>{% for label, totals in [("Month · " ~ year ~ "-" ~ '%02d'|format(month), monthly), ("Year · " ~ year, annual)] %}
+          <tr><th>{{ label }}</th><td class="text-success">{{ totals.income|money }}</td><td>{{ totals.expenses|money }}</td><td class="{{ 'text-success' if totals.net >= 0 else 'text-error' }}">{{ totals.net|money }}</td></tr>
+        {% endfor %}</tbody>
+      </table>
+    </div>
+    <p class="text-sm text-base-content/70">Assigned transactions only, using your actual cash amounts. Hidden transactions and transfers are excluded. Expenses include full mortgage payments and capital improvements.</p>
+    <details><summary class="cursor-pointer font-semibold">Expense breakdown</summary>
+      <table class="table"><thead><tr><th>Rental category</th><th>Month</th><th>Year</th></tr></thead><tbody>
+      {% for category, amount in annual.breakdown|dictsort %}
+      <tr><td>{{ category }}</td><td>{{ (monthly.breakdown.get(category, 0))|money }}</td><td>{{ amount|money }}</td></tr>
+      {% else %}<tr><td colspan="3">No assigned rental expenses for this year.</td></tr>{% endfor %}
+      </tbody></table>
+    </details>
+  </div>
+</div>

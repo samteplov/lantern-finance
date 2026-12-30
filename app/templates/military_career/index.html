@@ -1,0 +1,111 @@
+{% extends "base.html" %}
+
+{% block chart_scripts %}{% include "partials/chart_scripts.html" %}{% endblock %}
+{% block title %}Military Career - {{ app_name }}{% endblock %}
+{% block content %}
+<style>
+    .career-grid {display:grid; gap:1.5rem; grid-template-columns:minmax(0,1fr)}
+    #career-page [hidden] {display:none !important}
+    @media(min-width:1280px) {.career-grid {grid-template-columns:minmax(280px,360px) minmax(0,1fr)}}
+    .career-fields {display:grid; gap:1rem; grid-template-columns:repeat(auto-fit,minmax(220px,1fr))}
+    .career-field {display:flex;flex-direction:column;gap:.3rem;min-width:0}
+    .career-field input,.career-field select {width:100%;min-width:0}
+    .career-help {font-size:.75rem;opacity:.7;font-weight:normal;line-height:1.4}
+    .career-chart {height:300px;position:relative}
+    #career-results[data-stale="true"] {opacity:.5}
+    .career-error {color:oklch(var(--er));font-size:.8rem}
+    [aria-invalid="true"] {outline:2px solid oklch(var(--er))}
+    .career-output td {white-space:nowrap;font-variant-numeric:tabular-nums}
+    .career-paths {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:1rem}
+    .career-path {border:1px solid oklch(var(--bc)/.15);border-radius:1rem;padding:1rem;min-width:0}
+    .career-path .career-fields {grid-template-columns:repeat(2,minmax(0,1fr));gap:.8rem}
+    .career-path .career-field span {font-size:.8rem}
+    .career-timeline {width:100%;font-size:.8rem}
+    .career-timeline th {text-align:left;font-weight:500;padding:.4rem .2rem;white-space:normal}
+    .career-timeline td {padding:.35rem .2rem;vertical-align:middle}
+    .career-timeline select,.career-timeline input {width:100%;min-width:75px;max-width:120px}
+    .career-steps {display:flex;gap:.6rem;flex-wrap:wrap}
+    .career-steps a {border-radius:1rem;padding:.4rem .8rem;background:oklch(var(--b1));font-size:.85rem}
+    .career-pay-preview {border-left:3px solid oklch(var(--p));padding:.65rem .8rem;background:oklch(var(--p)/.06);border-radius:.4rem}
+</style>
+<div class="space-y-6" id="career-page">
+    <header class="flex flex-wrap items-end justify-between gap-4">
+        <div><h1 class="text-2xl font-bold">Military Career</h1>
+            <p class="text-base-content/70">Explore staying, leaving, and the life you could build after service.</p></div>
+        <span class="badge badge-outline">Assumption-based estimate</span>
+    </header>
+    <nav class="career-steps" aria-label="Calculator setup">
+        <a href="#career-shared">1 · Your service & pay</a><a href="#career-path-section">2 · Career paths & promotions</a><a href="#career-status">3 · Compare results</a>
+    </nav>
+    <p class="text-sm text-base-content/70">Start with your current grade, age and service credit. Then set when you would leave and your expected promotions in each path. Advanced assumptions can be adjusted later.</p>
+    <div class="card bg-base-100 shadow"><div class="card-body gap-3">
+        <div class="flex flex-wrap items-end gap-3">
+            <label class="career-field" style="flex:1 1 260px"><span class="text-sm font-semibold">Comparison name</span><input id="career-name" class="input input-bordered input-sm" maxlength="100" value="Military career comparison"></label>
+            <button id="career-save" type="button" class="btn btn-primary btn-sm">Save comparison</button>
+            <button id="career-save-copy" type="button" class="btn btn-outline btn-sm">Save as copy</button>
+            <button id="career-example" type="button" class="btn btn-ghost btn-sm">Load example</button>
+        </div>
+        <div class="flex flex-wrap items-center gap-3">
+            <label for="career-saved" class="text-sm">Saved comparisons</label>
+            <select id="career-saved" class="select select-bordered select-sm" style="max-width:100%"><option value="">Choose a saved comparison</option></select>
+            <button id="career-load" type="button" class="btn btn-outline btn-sm">Load</button>
+            <span id="career-save-status" class="text-sm" role="status"></span>
+        </div>
+    </div></div>
+    <details class="card bg-base-100 shadow p-4">
+        <summary class="font-semibold cursor-pointer">How this first version works</summary>
+        <div class="text-sm space-y-2 mt-3">
+            <p>Automatic basic pay uses the bundled 2026 DFAS monthly table, your grade and cumulative years of service for pay. Each path has its own promotion timeline. Longevity increases are automatic; the annual pay-table raise assumption applies each January after 2026. Future tables are projections. Manual mode preserves previously saved pay assumptions.</p>
+            <p>Promotion rows use total years of service for pay, not years since today. The timeline shows time in each grade until the next promotion or departure. O-1E/O-2E/O-3E require qualifying prior service. Special senior-enlisted appointments and cadets need manual pay. Table mode currently supports active duty, not drill pay.</p>
+            <p>Federal/state income taxes and payroll taxes use separate effective rates you supply. Tax-free allowances are excluded. Contributions share an annual cap; catch-up rules, tax brackets, wage caps, RMDs, survivor income and VA offsets are not automated.</p>
+            <p>Active-duty BRS and High-36 longevity pensions are calculated from basic pay. Reserve pensions are explicit estimates, not points-based eligibility calculations. Healthcare is your expected household cost, not an inferred entitlement.</p>
+            <p>Brokerage targets are a percentage of military basic pay or gross civilian salary, funded after taxes, expenses and retirement contributions. Actual deposits cannot exceed monthly surplus. Remaining surplus earns the cash / unallocated return; brokerage earns its own after-tax return. Transfers are not additional wealth. Deficits draw from cash, then brokerage, then proportionally from traditional/Roth at your selected withdrawal age. Unfunded brokerage targets are shown separately from unpaid expenses. Roth balances are assumed qualified at that age.</p>
+            <p>Property equity uses a separate growth assumption. Include mortgage payments in living expenses; mortgage amortization is not modeled. Pension value is not added to net worth.</p>
+            <p>Rule references, reviewed September 2026:
+                <a class="link" href="https://militarypay.defense.gov/Pay/Retirement/">DoD retirement</a>,
+                <a class="link" href="https://www.irs.gov/publications/p3">IRS military taxes</a>,
+                <a class="link" href="https://www.irs.gov/publications/p560">IRS contribution limits</a>.
+                Future rates are assumptions, not promised benefits.</p>
+        </div>
+    </details>
+    <div class="career-grid">
+        <aside class="space-y-4 min-w-0">
+            <div id="career-shared" class="space-y-4"></div>
+            <details class="card bg-base-100 shadow p-4 space-y-3">
+                <summary class="font-semibold cursor-pointer">Review linked-account balances</summary>
+                <p id="career-baseline-label" class="text-sm"></p>
+                <p class="career-help">Review balances before using results. Imported cash/taxable totals may include assets you cannot readily sell. Traditional/Roth split and spending require your input.</p>
+                <button id="career-refresh" type="button" class="btn btn-outline btn-sm">Review latest balances</button>
+                <div id="career-refresh-review" hidden></div>
+                <details><summary class="text-sm cursor-pointer">Current account balance dates (not saved snapshot dates)</summary><ul id="career-account-dates" class="text-xs space-y-1 mt-2"></ul></details>
+            </details>
+        </aside>
+        <div class="space-y-6 min-w-0">
+            <section id="career-path-section" class="card bg-base-100 shadow"><div class="card-body">
+                <div class="flex flex-wrap items-center justify-between gap-3"><h2 class="card-title">2 · Career paths & promotions</h2>
+                    <button id="career-add" type="button" class="btn btn-outline btn-sm">Duplicate last path</button></div>
+                <p class="text-sm text-base-content/70">Choose the main assumptions here. Each path can have a different promotion schedule. Changes update all charts and tables automatically.</p>
+                <div id="career-paths" class="career-paths"></div>
+                <p class="career-help">To explore brokerage investing, duplicate a path and compare 0% with your target percentage. All surplus is already saved; the net-worth difference comes from cash versus brokerage returns. Set both return assumptions equal to isolate the allocation change.</p>
+            </div></section>
+            <div id="career-status" class="alert" role="status" aria-live="polite">Complete your service profile and the living costs for each path to see the comparison.</div>
+            <ul id="career-errors" class="text-sm text-error space-y-1" aria-live="polite"></ul>
+            <div id="career-results" class="space-y-6" hidden>
+                <div class="flex flex-wrap gap-4 items-center">
+                    <label class="flex items-center gap-2 text-sm"><input id="career-real" type="checkbox" checked class="checkbox checkbox-sm"> Show today's dollars</label>
+                    <label class="flex items-center gap-2 text-sm">Details <select id="career-frequency" class="select select-bordered select-sm"><option value="rows">Annual</option><option value="months">Monthly</option></select></label>
+                    <span id="career-result-label" class="text-sm text-base-content/60"></span>
+                </div>
+                <div id="career-summary" class="grid gap-4 md:grid-cols-2"></div>
+                <section class="card bg-base-100 shadow"><div class="card-body"><h2 class="card-title">Basic pay & promotion timing</h2><p class="career-help">Monthly basic pay at each period end, including longevity and assumed future table raises. Pay stops when you leave service.</p><div class="career-chart"><canvas id="career-pay-chart" aria-label="Monthly basic pay by scenario" role="img"></canvas></div></div></section>
+                <section class="card bg-base-100 shadow"><div class="card-body"><h2 class="card-title">Net worth over time</h2><p class="career-help">Includes retirement assets before withdrawal taxes and property equity; excludes pension present value and unfunded expenses.</p><div class="career-chart"><canvas id="career-wealth-chart" aria-label="Projected net worth by scenario" role="img"></canvas></div></div></section>
+                <section class="card bg-base-100 shadow"><div class="card-body"><h2 class="card-title">Taxable brokerage over time</h2><p class="career-help">Starting brokerage plus funded contributions and assumed after-tax growth, less withdrawals for expenses. Included in net worth and accessible assets above.</p><div class="career-chart"><canvas id="career-brokerage-chart" aria-label="Taxable brokerage balance by scenario" role="img"></canvas></div></div></section>
+                <section class="card bg-base-100 shadow"><div class="card-body"><h2 class="card-title">Cash flow after expenses and contributions</h2><p class="career-help">After retirement and funded brokerage contributions, before asset withdrawals. Positive values accumulate as cash / unallocated assets. Negative values require asset withdrawals.</p><div class="career-chart"><canvas id="career-flow-chart" aria-label="Cash flow by scenario" role="img"></canvas></div></div></section>
+                <section class="card bg-base-100 shadow"><div class="card-body"><h2 class="card-title">Projection details</h2><p class="career-help">These tables and charts use the same calculation. Expand a path to inspect its balances and cash flows.</p><div id="career-tables" class="space-y-4"></div></div></section>
+            </div>
+        </div>
+    </div>
+</div>
+<script type="application/json" id="career-config">{{ {"groups": groups, "scenarioFields": scenario_fields, "initial": initial, "baseline": baseline, "payTable": pay_table}|tojson }}</script>
+{% endblock %}
+{% block scripts %}<script src="{{ static_url('js/military-helpers.js') }}" defer></script><script src="{{ static_url('js/military-career.js') }}" defer></script>{% endblock %}

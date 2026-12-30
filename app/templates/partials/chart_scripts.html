@@ -1,0 +1,6 @@
+{# Chart.js, its date adapter and the app's chart defaults (PERF-7). A page that
+   draws a chart, itself or in a partial it loads, includes this in its
+   chart_scripts block; tests/test_chart_scripts.py checks which pages need it. #}
+<script src="{{ static_url('vendor/chart.umd.min.js') }}"></script>
+<script src="{{ static_url('vendor/chartjs-adapter-date-fns.bundle.min.js') }}"></script>
+<script src="{{ static_url('js/chart-defaults.js') }}"></script>

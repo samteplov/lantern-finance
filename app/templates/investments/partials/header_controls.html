@@ -1,0 +1,60 @@
+<div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+    <div>
+        <h1 class="text-2xl font-bold">Investments</h1>
+        <p class="text-base-content/70">Portfolio view across all accounts with holdings</p>
+    </div>
+    <div class="flex flex-col lg:flex-row gap-2 lg:items-end">
+        <form action="/investments" method="get" class="flex flex-wrap items-end gap-2">
+            <label class="form-control">
+                <span class="label-text text-xs">Account Scope</span>
+                <select
+                    name="retirement_filter"
+                    class="select select-bordered select-sm min-w-40"
+                >
+                    <option value="all" {% if retirement_filter == 'all' %}selected{% endif %}>All Accounts</option>
+                    <option value="retirement" {% if retirement_filter == 'retirement' %}selected{% endif %}>Retirement Only</option>
+                    <option value="non_retirement" {% if retirement_filter == 'non_retirement' %}selected{% endif %}>Non-Retirement Only</option>
+                </select>
+            </label>
+            <label class="form-control">
+                <span class="label-text text-xs">Top Holding Perf Window</span>
+                <select
+                    name="performance_window"
+                    class="select select-bordered select-sm min-w-28"
+                >
+                    <option value="1d" {% if performance_window == '1d' %}selected{% endif %}>1D</option>
+                    <option value="7d" {% if performance_window == '7d' %}selected{% endif %}>7D</option>
+                    <option value="1m" {% if performance_window == '1m' %}selected{% endif %}>1M</option>
+                    <option value="3m" {% if performance_window == '3m' %}selected{% endif %}>3M</option>
+                    <option value="6m" {% if performance_window == '6m' %}selected{% endif %}>6M</option>
+                    <option value="1y" {% if performance_window == '1y' %}selected{% endif %}>1Y</option>
+                </select>
+            </label>
+            <label class="form-control">
+                <span class="label-text text-xs">Account Perf Window</span>
+                <select
+                    name="account_performance_window"
+                    class="select select-bordered select-sm min-w-28"
+                >
+                    <option value="1m" {% if account_performance_window == '1m' %}selected{% endif %}>1M</option>
+                    <option value="3m" {% if account_performance_window == '3m' %}selected{% endif %}>3M</option>
+                    <option value="6m" {% if account_performance_window == '6m' %}selected{% endif %}>6M</option>
+                    <option value="1y" {% if account_performance_window == '1y' %}selected{% endif %}>1Y</option>
+                    <option value="all" {% if account_performance_window == 'all' %}selected{% endif %}>All</option>
+                </select>
+            </label>
+            <button type="submit" class="btn btn-primary btn-sm">Apply</button>
+            <a href="/investments" class="btn btn-ghost btn-sm">Reset</a>
+        </form>
+        <button
+            class="btn btn-outline btn-sm"
+            hx-post="/holdings/refresh-all"
+            hx-disabled-elt="this"
+            hx-swap="none"
+            hx-indicator="#refresh-investments-indicator"
+        >
+            <span id="refresh-investments-indicator" class="loading loading-spinner loading-sm htmx-indicator"></span>
+            Refresh All Prices
+        </button>
+    </div>
+</div>
