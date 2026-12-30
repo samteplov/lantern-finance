@@ -7,6 +7,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- **Dependabot** proposes dependency updates every Monday (grouped per
+  ecosystem) and, with security updates turned on in the repository settings,
+  security fixes as soon as an advisory is published. A few upgrades are held
+  back on purpose, for security fixes too; see `docs/development.md`.
+- **Secret scanning on every push to `main` and every pull request** with gitleaks, using
+  `.gitleaks.toml` (the built-in rules plus SimpleFIN access URLs and
+  `SECRET_KEY`/`ENCRYPTION_KEY`/`AUTH_PASSWORD` values), and a weekly scan of
+  the whole history. No change to the app itself.
+
 ## [v0.3.0] - 2026-12-29
 
 ### Upgrading from v0.2.1

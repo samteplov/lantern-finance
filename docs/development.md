@@ -154,6 +154,57 @@ docker run --rm -v "$PWD":/work -w /work python:3.12-slim bash -c \
 To bump one package (for example after a `pip-audit` finding) and keep every
 other pin, add `--upgrade-package <name>`. Don't pass `--no-index`.
 
+### Dependabot
+
+`.github/dependabot.yml` opens update pull requests every Monday: one grouped
+PR per ecosystem for minor and patch versions (Python, npm, GitHub Actions,
+the Dockerfile's base image and the Compose images). CI runs on each one. With
+**Dependabot alerts** and **Dependabot security updates** turned on in the
+repository settings (Settings → Advanced Security; a one-time step, along with
+secret scanning and push protection), it also opens a PR for a security
+advisory as soon as it's published.
+
+- **Python** PRs update `requirements.txt` by re-running pip-compile (the
+  command in its header), so they're ready to merge when CI passes.
+- **npm** PRs change `package.json` and `package-lock.json` but can't rebuild
+  `app/static/vendor`, so the JavaScript job's asset check fails on them. Check
+  out the PR branch, run `npm ci --ignore-scripts && npm run build:assets`,
+  commit the vendor changes and push; then CI passes. Dependabot stops
+  rebasing a branch once someone else has pushed to it.
+- **Compose image** PRs change `docker-compose.yml`; a server picks the new
+  image up only on its next deploy.
+- **Held back on purpose:** numpy 2 (the pinned stack needs numpy 1.26 on
+  Python 3.12), Python, Postgres and Redis image upgrades past the current
+  version (a Postgres major needs a dump and restore), and Tailwind 4,
+  DaisyUI 5 and htmx 2 (each a rewrite of every template), Uptime Kuma 2 (a
+  one-way migration of its data), and Dozzle and the Docker socket proxy
+  (updated by hand). The ignore rules apply to security updates too: if an
+  advisory is fixed only in a held-back major, the alert shows (and CI's
+  `pip-audit` fails) but no PR opens. Upgrade those by hand, in their own
+  change.
+
+## Secret scanning
+
+Every push to `main` and every pull request runs `.github/workflows/secret-scan.yml`, which
+scans the new commits with [gitleaks](https://github.com/gitleaks/gitleaks)
+using `.gitleaks.toml`: gitleaks's built-in rules plus two for this app (a
+SimpleFIN access URL with its password, and `SECRET_KEY`, `ENCRYPTION_KEY` or
+`AUTH_PASSWORD` set to a real-looking value). A weekly run scans the whole
+history. GitHub's own secret scanning and push protection run as well.
+
+Scan before you push:
+
+```bash
+docker run --rm -v "$PWD":/repo zricethezav/gitleaks:latest git /repo --redact   # commits
+docker run --rm -v "$PWD":/repo zricethezav/gitleaks:latest dir /repo --redact   # files, incl. uncommitted
+```
+
+Tests that need a realistic secret generate it at run time (see
+`tests/test_repo_security.py`) instead of writing one into the file. **If a
+real secret is ever committed, treat it as leaked even after removing it:**
+rotate it first (a new SimpleFIN access URL, a new `SECRET_KEY` or
+`AUTH_PASSWORD`), then clean up.
+
 ## Releases
 
 Versions follow [semantic versioning](https://semver.org/). `CHANGELOG.md` keeps

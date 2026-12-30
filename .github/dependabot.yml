@@ -1,0 +1,79 @@
+# Dependabot: weekly update pull requests, grouped so each ecosystem opens one
+# PR for minor/patch updates. Security-update PRs come only once "Dependabot
+# security updates" is turned on in the repository settings, and the ignore
+# rules below apply to them too: a fix that exists only in a held-back major
+# gets an alert (and fails CI's pip-audit) but no PR. Every PR runs CI.
+#
+# Held back on purpose (see docs/development.md → Dependabot):
+# - numpy 2: the pinned stack needs numpy 1.26 on Python 3.12 (ENG-13).
+# - Python, Postgres and Redis image majors: a database major needs a dump and
+#   restore, and the Python version is pinned with the requirements.
+# - Uptime Kuma 2 (a one-way migration of its data volume), Dozzle (updated by
+#   hand: change the tag, then `docker compose pull dozzle`) and the socket
+#   proxy past 0.3 (its 0.x "minor" releases can change what it allows).
+# - Tailwind 4, DaisyUI 5 and htmx 2: rewrites of every template.
+version: 2
+updates:
+  - package-ecosystem: pip
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+    open-pull-requests-limit: 5
+    groups:
+      python-minor-and-patch:
+        update-types: [minor, patch]
+    ignore:
+      - dependency-name: numpy
+        update-types: [version-update:semver-major]
+
+  - package-ecosystem: npm
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+    open-pull-requests-limit: 3
+    groups:
+      frontend-minor-and-patch:
+        update-types: [minor, patch]
+    ignore:
+      - dependency-name: tailwindcss
+        update-types: [version-update:semver-major]
+      - dependency-name: daisyui
+        update-types: [version-update:semver-major]
+      - dependency-name: htmx.org
+        update-types: [version-update:semver-major]
+
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+    groups:
+      actions:
+        patterns: ["*"]
+
+  - package-ecosystem: docker
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+    ignore:
+      - dependency-name: python
+        update-types: [version-update:semver-major, version-update:semver-minor]
+
+  - package-ecosystem: docker-compose
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+    ignore:
+      - dependency-name: postgres
+        update-types: [version-update:semver-major]
+      - dependency-name: redis
+        update-types: [version-update:semver-major]
+      - dependency-name: louislam/uptime-kuma
+        update-types: [version-update:semver-major]
+      - dependency-name: amir20/dozzle
+      - dependency-name: tecnativa/docker-socket-proxy
+        update-types: [version-update:semver-major, version-update:semver-minor]

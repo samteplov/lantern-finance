@@ -102,6 +102,16 @@ This change does not add a strict Content Security Policy: the app still uses
 inline JavaScript and HTMX scripts. A strict policy needs a separate compatible
 refactor; serving assets locally addresses the identified CDN dependency.
 
+## Repository
+
+The repository is public. Commits are scanned for secrets on every push and
+pull request (gitleaks with this app's rules, and GitHub's secret scanning with
+push protection, once turned on in the repository settings), and Dependabot
+proposes dependency updates weekly and, with security updates turned on,
+security fixes as soon as they're published, alongside CI's `pip-audit` job. See
+[development: Dependabot](development.md#dependabot) and
+[secret scanning](development.md#secret-scanning).
+
 ## Deploy
 
 The monitoring configuration now requires one-time Dozzle credential setup and
