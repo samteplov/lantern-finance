@@ -1,7 +1,7 @@
 [project]
 name = "lantern"
 version = "0.3.0"
-description = "Lantern: self-hosted household finances: net worth, transactions, budgets, investments, rentals and cash-flow forecasts"
+description = "Self-hosted personal finance: budgeting, portfolio analysis, forecasting and more"
 license = "MIT"
 readme = "README.md"
 # numpy 1.26 (pinned for the production server, ROADMAP ENG-13) has no wheels

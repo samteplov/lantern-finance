@@ -4,7 +4,7 @@
 
 # Lantern
 
-**A self-hosted personal finance dashboard for one household.**
+**Self-hosted personal finance: budgeting, portfolio analysis, forecasting and more.**
 Net worth, transactions, budgets, investments, rental properties and cash-flow
 forecasts, on a server you control.
 
