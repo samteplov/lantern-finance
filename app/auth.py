@@ -1,7 +1,7 @@
 import hashlib
 import hmac
 import secrets
-from urllib.parse import quote
+from urllib.parse import quote, urlsplit
 
 # OWASP-recommended minimum for PBKDF2-HMAC-SHA256 as of 2023.
 DEFAULT_PBKDF2_ITERATIONS = 600_000
@@ -62,7 +62,14 @@ def sanitize_next_path(next_path: str | None) -> str:
     if not next_path:
         return "/"
     # "//host" and "/\\host" are protocol-relative in browsers: another site.
-    if not next_path.startswith("/") or next_path.startswith("//") or next_path.startswith("/\\"):
+    # Browsers also drop tabs and newlines from URLs ("/\t/host" is "//host")
+    # and treat "\\" as "/", so refuse control characters and backslashes.
+    if not next_path.startswith("/") or next_path.startswith("//"):
+        return "/"
+    if "\\" in next_path or any(ord(ch) < 0x20 or ord(ch) == 0x7F for ch in next_path):
+        return "/"
+    parts = urlsplit(next_path)
+    if parts.scheme or parts.netloc:
         return "/"
     return next_path
 

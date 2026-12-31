@@ -19,9 +19,12 @@
                 if (Array.isArray(data.detail)) return 'Please check the form: some fields are missing or invalid.';
             } catch (e) { /* fall through */ }
         }
-        // Plain-text/short HTML error bodies from the routers.
+        // Plain-text/short HTML error bodies from the routers. Parsed in an
+        // inert document: an element from doc.createElement still loads an
+        // <img src> and runs its onerror, even off the page, so an error that
+        // echoed user text could run script.
         if (body && body.length <= 300 && body.indexOf('<html') === -1) {
-            const tmp = doc.createElement('div');
+            const tmp = doc.implementation.createHTMLDocument('').createElement('div');
             tmp.innerHTML = body;
             const text = (tmp.textContent || '').trim();
             if (text) return text;

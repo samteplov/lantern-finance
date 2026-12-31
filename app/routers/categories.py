@@ -1,6 +1,6 @@
 import uuid
 from fastapi import APIRouter, Depends, Request, Form, Query
-from fastapi.responses import HTMLResponse, RedirectResponse
+from fastapi.responses import HTMLResponse, PlainTextResponse, RedirectResponse
 from app.flash import flash
 from app.ids import parse_uuid
 from app.template_utils import Jinja2Templates
@@ -143,7 +143,11 @@ async def _name_problem(db, name: str, current: Category | None = None):
     # Compared in Python: SQLite's lower() folds only ASCII and trim() only spaces.
     others = (await db.execute(select(Category.id, Category.name))).all()
     if any(name.strip().casefold() == key for cid, name in others if current is None or cid != current.id):
-        return None, HTMLResponse(f"A category named \u201c{clean}\u201d already exists.", status_code=400)
+        # Plain text: the dialog shows it with textContent and the error toast
+        # reads it in an inert document, so the name appears exactly as typed.
+        return None, PlainTextResponse(
+            f"A category named \u201c{clean}\u201d already exists.", status_code=400
+        )
     return clean, None
 
 
