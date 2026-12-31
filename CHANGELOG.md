@@ -18,6 +18,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `SECRET_KEY`/`ENCRYPTION_KEY`/`AUTH_PASSWORD` values), and a weekly scan of
   the whole history. No change to the app itself.
 
+### Changed
+
+- **Python dependencies upgraded** to their current releases (numpy stays on
+  1.26), including FastAPI 0.170, Starlette 1.11, SQLAlchemy 2.1, Celery 5.7,
+  cryptography 51 and the `redis` client 8. `tzdata` is now a direct
+  dependency, so time zones work even where the OS has no zone database. No
+  database migration and no configuration change; the next deploy rebuilds
+  the image as usual.
+
 ## [v0.3.0] - 2026-12-29
 
 ### Upgrading from v0.2.1

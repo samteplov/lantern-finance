@@ -164,8 +164,11 @@ repository settings (Settings → Advanced Security; a one-time step, along with
 secret scanning and push protection), it also opens a PR for a security
 advisory as soon as it's published.
 
-- **Python** PRs update `requirements.txt` by re-running pip-compile (the
-  command in its header), so they're ready to merge when CI passes.
+- **Python** PRs update only the pinned `requirements.txt`
+  (`versioning-strategy: lockfile-only`); `requirements.in` and
+  `pyproject.toml` keep their minimum versions. A PR that changes those two
+  files instead of the lockfile installs nothing new: close it and upgrade by
+  hand with `pip-compile --upgrade` (or `--upgrade-package <name>`).
 - **npm** PRs change `package.json` and `package-lock.json` but can't rebuild
   `app/static/vendor`, so the JavaScript job's asset check fails on them. Check
   out the PR branch, run `npm ci --ignore-scripts && npm run build:assets`,
@@ -176,7 +179,9 @@ advisory as soon as it's published.
 - **Held back on purpose:** numpy 2 (the pinned stack needs numpy 1.26 on
   Python 3.12), Python, Postgres and Redis image upgrades past the current
   version (a Postgres major needs a dump and restore), and Tailwind 4,
-  DaisyUI 5 and htmx 2 (each a rewrite of every template), Uptime Kuma 2 (a
+  DaisyUI 5 and htmx 2 (each a rewrite of every template), date-fns
+  majors (only its licence is vendored; the chart adapter bundles its own
+  copy), Uptime Kuma 2 (a
   one-way migration of its data), and Dozzle and the Docker socket proxy
   (updated by hand). The ignore rules apply to security updates too: if an
   advisory is fixed only in a held-back major, the alert shows (and CI's
