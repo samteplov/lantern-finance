@@ -20,8 +20,11 @@ const licenses = {
   '@kurkle/color': 'LICENSE.md', 'tailwindcss': 'LICENSE', 'daisyui': 'LICENSE',
 };
 for (const [pkg, license] of Object.entries(licenses)) {
-  fs.copyFileSync(path.join('node_modules', pkg, license),
-    path.join(destination, 'licenses', pkg.replace('/', '-') + '.txt'));
+  // Packages rename their licence file between releases (LICENSE.md ↔ LICENSE).
+  const names = [license, 'LICENSE', 'LICENSE.md', 'LICENSE.txt'];
+  const found = names.map(n => path.join('node_modules', pkg, n)).find(f => fs.existsSync(f));
+  if (!found) throw new Error(`No licence file for ${pkg} (tried ${names.join(', ')})`);
+  fs.copyFileSync(found, path.join(destination, 'licenses', pkg.replace('/', '-') + '.txt'));
 }
 const files = ['tailwind.css', ...Object.keys(copies)];
 const manifest = {

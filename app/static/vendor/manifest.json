@@ -1,16 +1,16 @@
 {
   "packages": {
-    "chart.js": "4.5.1",
+    "chart.js": "4.6.4",
     "chartjs-adapter-date-fns": "3.0.0",
-    "daisyui": "4.4.24",
+    "daisyui": "4.12.24",
     "date-fns": "2.30.0",
     "htmx.org": "1.9.12",
-    "tailwindcss": "3.4.17"
+    "tailwindcss": "3.4.19"
   },
   "sha256": {
-    "tailwind.css": "fd6f655a968339f7c478fc82fae422e8876f14abad5ceab6cb39a6ce8e804b61",
+    "tailwind.css": "a0e4ad01995fe23ee73bb1feb1c46a7803cda33c365316ef7f2a4eab9de0e6e5",
     "htmx.min.js": "449317ade7881e949510db614991e195c3a099c4c791c24dacec55f9f4a2a452",
-    "chart.umd.min.js": "31afbecadaef6da89edf023df400e08b3dfb44dd099c57e711d5e69c4c731784",
+    "chart.umd.min.js": "15cf4a5ad5e48da88f6aac37dde2dc1ffb061c22da4a95931891e0542eaf7377",
     "chartjs-adapter-date-fns.bundle.min.js": "ea7ab30d26c38dcf1f2d26bb43e73a94537b58f1906f55e1a546dd09321b5615"
   }
 }
