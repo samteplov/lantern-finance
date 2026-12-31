@@ -86,7 +86,7 @@ services.
 
 Render deploys the branch the blueprint watches on every push. To deploy only
 releases, point the services at a branch you move to each new tag (for example
-`git push origin v0.3.0:refs/heads/production --force`), or turn off auto-deploy
+`git push origin v0.3.1:refs/heads/production --force`), or turn off auto-deploy
 and use **Manual Deploy**. If the pre-deploy migration fails, the previous
 version keeps running.
 

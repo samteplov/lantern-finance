@@ -7,6 +7,34 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [v0.3.1] - 2026-12-31
+
+Security and robustness fixes from GitHub's code scanning and an independent
+review of the whole codebase, plus upgraded Python dependencies.
+
+### Upgrading from v0.3.0
+
+No migrations, no new settings and no report totals move.
+
+- **First release from the public repository.** If the server's checkout
+  still points at the old `finance-tracker` repository, switch it once before
+  deploying (same folder, don't re-clone); see
+  [Moving a server to the public repository](docs/operations.md#moving-a-server-to-the-public-repository).
+  Then `scripts/deploy.sh` deploys v0.3.1 as usual.
+- **Compose change:** the deploy's `docker compose up -d` recreates
+  `docker-socket-proxy`, `uptime-kuma` and `dozzle` on a new internal network.
+  Nothing to do by hand.
+- **Optional, once:** `chmod -R go-rwx backups` on the server makes older
+  pre-deploy dumps and volume backups private (the volume tars are owned by
+  root, so use `sudo`). New backups are private already.
+- Any form post over 1 MB is now refused. Nothing in the app sends one;
+  receipt and CSV uploads keep their own limits.
+- A category colour saved in a format other than `#rrggbb` now shows as grey
+  until you pick a colour for it again (colours chosen with the colour picker
+  are already in that format).
+- The image is rebuilt with the upgraded dependencies. numpy stays on 1.26:
+  numpy 2 won't start on older CPUs without x86-64-v2 support.
+
 ### Added
 
 - **Dependabot** proposes dependency updates every Monday (grouped per
@@ -1220,5 +1248,6 @@ budgets, and payment reminders — plus a full security and reliability hardenin
 - Designed for single-user, LAN-or-VPN-only deployment. Do not expose it directly to
   the public internet.
 
-[Unreleased]: https://github.com/samteplov/lantern-finance/compare/v0.3.0...HEAD
+[Unreleased]: https://github.com/samteplov/lantern-finance/compare/v0.3.1...HEAD
+[v0.3.1]: https://github.com/samteplov/lantern-finance/compare/v0.3.0...v0.3.1
 [v0.3.0]: https://github.com/samteplov/lantern-finance/releases/tag/v0.3.0

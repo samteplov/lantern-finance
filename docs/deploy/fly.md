@@ -13,7 +13,7 @@ Install [flyctl](https://fly.io/docs/flyctl/install/), then `fly auth login`.
 From the repo, at the latest release tag (`git tag` lists them):
 
 ```bash
-git checkout v0.3.0
+git checkout v0.3.1
 fly launch --no-deploy --name my-finance --region iad   # say no to its database offers
 ```
 
@@ -101,7 +101,7 @@ If a form fails with "Forbidden: cross-origin request blocked", run
 ## Updating
 
 ```bash
-git fetch --tags && git checkout v0.3.0
+git fetch --tags && git checkout v0.3.1
 fly deploy
 ```
 

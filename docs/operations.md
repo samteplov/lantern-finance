@@ -64,7 +64,7 @@ script from the repo folder on the server:
 
 ```bash
 scripts/deploy.sh                # the newest release tag; shows the new commits and asks first
-scripts/deploy.sh v0.3.0         # a specific release
+scripts/deploy.sh v0.3.1         # a specific release
 scripts/deploy.sh --dry-run      # list the steps and commands without running them
 scripts/deploy.sh --yes          # don't ask (for example over a non-interactive SSH command)
 scripts/deploy.sh --branch main  # the tip of a branch instead (git checkout main first)
@@ -72,7 +72,7 @@ scripts/deploy.sh --branch main  # the tip of a branch instead (git checkout mai
 
 **Releases.** Servers deploy release tags (`vX.Y.Z`, listed in the
 [changelog](../CHANGELOG.md)). The script fetches tags and checks the release out
-detached, so `git status` on the server says "HEAD detached at v0.3.0"; that's
+detached, so `git status` on the server says "HEAD detached at v0.3.1"; that's
 expected. It refuses a tag older than what's checked out: going back is a
 [rollback](#rollback), which needs a database downgrade first.
 
@@ -93,7 +93,7 @@ output goes to `logs/deploy_<timestamp>.log`.
 `finance-tracker:<version>`, shared by `migrate`, `app` and `worker`. (The
 image, the boot unit and the backup files keep the name `finance-tracker` from
 before the app was called Lantern: renaming them would break existing servers.) The version
-is `git describe --tags --always`: `v0.3.0` on a tag, `v0.3.0-3-gabc1234` three
+is `git describe --tags --always`: `v0.3.1` on a tag, `v0.3.1-3-gabc1234` three
 commits later. `finance-tracker:current` marks the deployed one, and Compose
 (and the boot unit, after a reboot) always start `current`. A `git pull` alone
 changes nothing that's running. The site stays up while the new image builds
@@ -112,8 +112,8 @@ The same steps by hand:
 
 ```bash
 git fetch --tags origin
-git checkout --detach v0.3.0                  # the release; or: git pull --ff-only (a branch)
-VERSION=$(git describe --tags --always)       # v0.3.0
+git checkout --detach v0.3.1                  # the release; or: git pull --ff-only (a branch)
+VERSION=$(git describe --tags --always)       # v0.3.1
 
 # Back up first. The single quotes make $POSTGRES_USER/$POSTGRES_DB expand inside
 # the db container; unquoted, the host shell expands them (usually to nothing).
