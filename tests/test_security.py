@@ -230,3 +230,17 @@ def test_monitoring_dashboards_require_https_proxy_and_dozzle_auth():
         assert f"https://{{$APP_HOST:mini}}:{port}" in caddy
         assert f"reverse_proxy {backend}" in caddy
     assert caddy.count("tls {$CADDY_TLS:internal}") == 3  # the internal CA unless CADDY_TLS is set
+
+
+def test_docker_api_proxy_is_reachable_only_from_the_dashboards():
+    """The proxy's inspect API shows every container's environment, secrets
+    included: only uptime-kuma and dozzle may reach it (security review 12-31)."""
+    import yaml
+    compose = yaml.safe_load((Path(__file__).resolve().parents[1] / "docker-compose.yml").read_text())
+    services = compose["services"]
+    assert services["docker-socket-proxy"]["networks"] == ["docker-api"]
+    assert compose["networks"]["docker-api"]["internal"] is True
+    on_api = {name for name, svc in services.items() if "docker-api" in (svc.get("networks") or [])}
+    assert on_api == {"docker-socket-proxy", "uptime-kuma", "dozzle"}
+    for name in ("uptime-kuma", "dozzle"):   # still reachable through Caddy
+        assert "default" in services[name]["networks"]

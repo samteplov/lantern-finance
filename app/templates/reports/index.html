@@ -118,7 +118,7 @@
                         <tr>
                             <td>
                                 <div class="flex items-center gap-2">
-                                    <div class="w-3 h-3 rounded-full" style="background-color: {{ cat.color }};"></div>
+                                    <div class="w-3 h-3 rounded-full" style="background-color: {{ cat.color|safe_color }};"></div>
                                     {{ cat.name }}
                                 </div>
                             </td>

@@ -4,6 +4,7 @@ from datetime import date, timedelta
 from decimal import Decimal
 from fastapi import APIRouter, Depends, Request, Query, Form
 from fastapi.responses import HTMLResponse
+from app.text import column_limit
 from app.ids import parse_uuid
 from app.template_utils import Jinja2Templates
 from sqlalchemy import select, or_, func
@@ -16,6 +17,10 @@ from app.models import Transaction, Account, Category
 from app.services.categorizer import Categorizer
 from app.money import parse_money
 from app.timeutils import local_today
+
+MAX_DESCRIPTION_LENGTH = column_limit(Transaction.description)
+MIN_TXN_DATE = date(1900, 1, 1)
+MAX_TXN_DATE = date(2100, 12, 31)
 
 router = APIRouter(prefix="/transactions")
 templates = Jinja2Templates(directory="app/templates")
@@ -53,7 +58,6 @@ async def _find_potential_duplicate_transactions(
 ) -> list[dict]:
     duplicate_window_start = parsed_date - timedelta(days=3)
     duplicate_window_end = parsed_date + timedelta(days=3)
-    description_pattern = f"%{normalized_description}%"
 
     result = await db.execute(
         select(Transaction, Category.name.label("category_name"))
@@ -64,8 +68,9 @@ async def _find_potential_duplicate_transactions(
         .where(Transaction.amount == parsed_amount)
         .where(
             or_(
-                Transaction.description.ilike(description_pattern),
-                Transaction.clean_description.ilike(description_pattern),
+                # autoescape: a "%" or "_" typed in the description is literal.
+                Transaction.description.icontains(normalized_description, autoescape=True),
+                Transaction.clean_description.icontains(normalized_description, autoescape=True),
             )
         )
         .order_by(Transaction.date.desc(), Transaction.created_at.desc())
@@ -141,7 +146,7 @@ def _export_url(filter_params: dict) -> str:
 async def transactions_list(
     request: Request,
     db: AsyncSession = Depends(get_db),
-    page: int = Query(1, ge=1),
+    page: int = Query(1, ge=1, le=1_000_000),   # a huge page overflowed OFFSET (a 500)
     per_page: int = Query(50, ge=10, le=100),
     account_id: str | None = Query(None),
     category_id: str | None = Query(None),
@@ -409,6 +414,9 @@ async def create_manual_transaction(
     if not error:
         try:
             parsed_date = date.fromisoformat((txn_date or "").strip())
+            # Year 1 or 9999 overflowed the duplicate check's ±3-day window (a 500).
+            if not MIN_TXN_DATE <= parsed_date <= MAX_TXN_DATE:
+                raise ValueError
         except ValueError:
             error = "Please enter a valid date."
 
@@ -421,6 +429,8 @@ async def create_manual_transaction(
     normalized_description = (description or "").strip()
     if not error and not normalized_description:
         error = "Description is required."
+    if not error and len(normalized_description) > MAX_DESCRIPTION_LENGTH:
+        error = f"Description must be {MAX_DESCRIPTION_LENGTH} characters or fewer."
 
     parsed_category_id = None
     if not error:

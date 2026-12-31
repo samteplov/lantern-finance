@@ -199,6 +199,7 @@ def test_happy_path_runs_every_step_in_order(server):
     repo = server["repo"]
     assert git(repo, "rev-parse", "HEAD") == git(server["dev"], "rev-parse", "HEAD")
     (backup,) = (repo / "backups").glob("predeploy_*.sql")
+    assert backup.stat().st_mode & 0o077 == 0   # the whole database: owner only
     assert "PostgreSQL database dump complete" in backup.read_text()
     (log,) = (repo / "logs").glob("deploy_*.log")
     assert "Deploy finished" in log.read_text()
@@ -579,3 +580,11 @@ def test_first_release_deploy_runs_the_new_script_from_the_tag(server):
     assert result.returncode == 0, result.stdout + result.stderr
     assert head(server) == "v0.2.0"
     assert "APP_VERSION=v0.2.0 compose build migrate" in docker_calls(server)
+
+
+def test_deploy_does_not_change_the_umask_for_checked_out_files():
+    """The image's COPY keeps file modes: a script-wide umask 077 would make the
+    checked-out code unreadable to the app's non-root user."""
+    script = (Path(__file__).resolve().parents[1] / "scripts" / "deploy.sh").read_text()
+    top_level = [line for line in script.splitlines() if line.startswith("umask")]
+    assert top_level == []

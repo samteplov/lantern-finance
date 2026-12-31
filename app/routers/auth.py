@@ -1,4 +1,5 @@
 import asyncio
+import hmac
 from fastapi import APIRouter, Form, Request
 from fastapi.responses import HTMLResponse, RedirectResponse
 from app.template_utils import Jinja2Templates
@@ -45,10 +46,11 @@ async def login(
 
     # PBKDF2 takes ~0.1-1 s by design. In a worker thread (hashlib releases the
     # GIL) it no longer stalls every other request during a login (B-10).
-    if (
-        username == settings.auth_username
-        and await asyncio.to_thread(verify_password, password, settings.auth_password)
-    ):
+    # Always checked, even for a wrong username: skipping it made a wrong
+    # username answer at once and the right one slowly, revealing it.
+    password_ok = await asyncio.to_thread(verify_password, password, settings.auth_password)
+    username_ok = hmac.compare_digest(username.encode("utf-8"), settings.auth_username.encode("utf-8"))
+    if username_ok and password_ok:
         request.session.clear()  # start a fresh session at login
         request.session["authenticated"] = True
         request.session[SESSION_FINGERPRINT_KEY] = session_fingerprint(settings)

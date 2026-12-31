@@ -7,6 +7,8 @@
 #
 # Usage: bash scripts/backup_docker_volumes.sh
 set -euo pipefail
+# caddy_data holds the internal CA's private key: readable by this user only.
+umask 077
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 REPO_DIR="$(cd "${SCRIPT_DIR}/.." && pwd)"
@@ -34,7 +36,7 @@ for vol in "${VOLUMES[@]}"; do
   docker run --rm \
     -v "${real_name}:/from:ro" \
     -v "${OUT_DIR}:/to" \
-    alpine sh -c "cd /from && tar cf /to/${vol}.tar ."
+    alpine sh -c "umask 077 && cd /from && tar cf /to/${vol}.tar . && chown $(id -u):$(id -g) /to/${vol}.tar"
 done
 
 echo

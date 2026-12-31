@@ -316,6 +316,9 @@ async def estimated_payment_drilldown(
 
     try:
         due_date_value = date.fromisoformat(due_date)
+        # Year 1 made the statement-close lookup build year 0 (a 500).
+        if not 1900 <= due_date_value.year <= 2100:
+            raise ValueError
     except ValueError:
         return HTMLResponse("Invalid due date", status_code=400)
 

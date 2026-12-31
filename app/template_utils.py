@@ -3,6 +3,7 @@ from fastapi.templating import Jinja2Templates as FastAPIJinja2Templates
 from app.flash import pop_flash
 from app.formatting import money
 from app.timeutils import describe_utc_time
+from app.colors import safe_color
 from app.links import safe_href
 from app.price_age import STALE_PRICE_HOURS, price_is_stale
 from app.static_files import static_url
@@ -27,6 +28,7 @@ class Jinja2Templates(FastAPIJinja2Templates):
         self.env.globals["static_url"] = static_url
         # User-entered links render only when they are http(s) (B-9).
         self.env.filters["safe_href"] = safe_href
+        self.env.filters["safe_color"] = safe_color
         # One-time success messages after a reload or redirect (UI-14).
         self.env.globals["pop_flash"] = pop_flash
         # {{ amount|money }} → -$1,234.56 (UI-12).

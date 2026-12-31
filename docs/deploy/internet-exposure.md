@@ -58,7 +58,10 @@ login page.
   instead of replacing it, lets a client pick its own address and get around
   the limit. A strong password still holds. An access proxy in front avoids the
   question.
-- **No security headers** such as HSTS or a Content-Security-Policy are sent. All
+- **Only some security headers are sent.** Every response refuses framing
+  (`X-Frame-Options: DENY`, `frame-ancestors 'none'`) and content sniffing,
+  and limits the referrer to this site. There is no HSTS and no strict
+  Content-Security-Policy (the templates still use inline scripts). All
   scripts are served from the app itself. To add HSTS on a VPS, put
   `header Strict-Transport-Security "max-age=31536000"` in the first site block
   of the `Caddyfile`.

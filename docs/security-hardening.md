@@ -102,6 +102,32 @@ This change does not add a strict Content Security Policy: the app still uses
 inline JavaScript and HTMX scripts. A strict policy needs a separate compatible
 refactor; serving assets locally addresses the identified CDN dependency.
 
+## Request limits, headers and untrusted data
+
+- **Request bodies:** every form post is limited to 1 MB before it is read
+  (`MAX_FORM_BYTES` in `app/main.py`); the receipt and CSV uploads keep their
+  own larger limits. The public login form can't be used to fill the disk.
+- **Headers:** every response carries `X-Frame-Options: DENY`,
+  `Content-Security-Policy: frame-ancestors 'none'`, `nosniff` and
+  `Referrer-Policy: same-origin` (`app/security_headers.py`).
+- **Login:** the password is always checked, even for a wrong username, so
+  response time doesn't reveal the username.
+- **Bank data:** each SimpleFIN account and transaction is checked on its own.
+  A non-numeric, NaN, Infinity or out-of-range amount, a missing or impossible
+  date, or a missing id skips that row (reported with the sync's warnings)
+  instead of being stored or failing the whole sync; names and descriptions
+  are cut to their column sizes.
+- **Form text:** text saved to a sized column is checked against that column
+  (`app/text.py`), so an over-long value is a 400, not a database error.
+  Category colours must be `#rrggbb` (`app/colors.py`); a stored value that
+  isn't renders as grey.
+- **Docker API:** the read-only socket proxy is on its own internal network,
+  shared only with Uptime Kuma and Dozzle, because its inspect API shows every
+  container's environment. Create Kuma's admin account right after the first
+  start.
+- **Backups:** database dumps and volume backups are written readable by their
+  owner only (`umask 077`); `backup_db.sh` also tightens older dumps.
+
 ## Repository
 
 The repository is public. Commits are scanned for secrets on every push and

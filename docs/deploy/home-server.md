@@ -64,7 +64,7 @@ docker compose ps            # app and worker "Up", migrate "Exited (0)"
 Open:
 
 - `https://<APP_HOST>`: Lantern
-- `https://<APP_HOST>:3001`: Uptime Kuma (create its admin account on first visit)
+- `https://<APP_HOST>:3001`: Uptime Kuma. Create its admin account **right after the first start**: until then, anyone on your network who opens it first can claim it, and Kuma can read the Docker API (which shows every container's settings, the app's secrets included).
 - `https://<APP_HOST>:8081`: Dozzle logs
 
 Then follow the [first-time setup](../user-guide.md#first-time-setup): connect
