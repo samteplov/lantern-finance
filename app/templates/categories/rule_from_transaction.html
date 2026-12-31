@@ -22,7 +22,7 @@
             {% if transaction %}<input type="hidden" name="txn" value="{{ transaction.id }}" />{% endif %}
             <label class="form-control sm:col-span-2">
                 <span class="label-text mb-1">Pattern</span>
-                <input name="pattern" value="{{ pattern }}" maxlength="500" required class="input input-bordered" />
+                <input name="pattern" value="{{ pattern }}" maxlength="255" required class="input input-bordered" />
             </label>
             <label class="form-control">
                 <span class="label-text mb-1">Match type</span>

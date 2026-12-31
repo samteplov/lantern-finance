@@ -167,3 +167,37 @@ def test_normal_receipt_upload_still_works(client):  # noqa: F811
     response = client.post(url, headers=ORIGIN, files={"receipt": ("ok.pdf", pdf, "application/pdf")},
                            follow_redirects=False)
     assert response.status_code == 303
+
+
+def test_upload_to_the_public_login_form_is_refused_unread(smoke_app, monkeypatch):  # noqa: F811
+    """/login is public; Starlette spools file parts to a temp file before the
+    route runs, so a large upload there could fill the disk without signing in."""
+    import starlette.formparsers
+
+    spooled = []
+    real = starlette.formparsers.SpooledTemporaryFile
+
+    def spy(*args, **kwargs):
+        spooled.append(True)
+        return real(*args, **kwargs)
+
+    monkeypatch.setattr(starlette.formparsers, "SpooledTemporaryFile", spy)
+    anonymous = TestClient(smoke_app, base_url="https://testserver")
+    response = anonymous.post("/login", headers=ORIGIN,
+                              files=multipart("junk", "big.bin", 2 * 1024 * 1024, "application/octet-stream"))
+    assert response.status_code == 413
+    assert spooled == []
+
+
+def test_large_bodies_are_refused_on_every_route(client):  # noqa: F811
+    from app.main import MAX_FORM_BYTES
+
+    big = {"description": "x" * (MAX_FORM_BYTES + 1)}
+    for method in ("post", "put", "patch", "delete"):
+        response = client.request(method.upper(), "/transactions/", headers=ORIGIN, data=big)
+        assert response.status_code == 413, method
+    # A newline in the decoded path doesn't slip past the default rule.
+    response = client.post("/transactions/%0A", headers=ORIGIN, data=big)
+    assert response.status_code == 413
+    # An ordinary form is unaffected.
+    assert client.post("/categories/", headers=ORIGIN, data={"name": "Ok"}).status_code != 413

@@ -4,6 +4,7 @@ from datetime import timedelta
 from fastapi import APIRouter, Depends, Request, Form, Query
 from fastapi.responses import HTMLResponse, RedirectResponse, Response
 from app.links import clean_link
+from app.text import check_length, column_limit, parse_choice
 from app.ids import parse_uuid
 from app.template_utils import Jinja2Templates
 from sqlalchemy import select, func, and_
@@ -274,9 +275,11 @@ async def update_account(
             fixed_monthly_payment,
             "Fixed monthly payment",
         )
+        name = check_length(name.strip(), Account.name, "Name")
+        parsed_type = parse_choice(AccountType, account_type, "account type")
+        parsed_class = parse_choice(AssetClass, asset_class, "asset class")
     except ValueError as exc:
         return HTMLResponse(str(exc), status_code=400)
-    name = name.strip()
     if not name:   # `required` lets a name of spaces through
         return HTMLResponse("Name is required.", status_code=400)
 
@@ -284,8 +287,8 @@ async def update_account(
     # with subtotals: a changed row alone would stay in its old group.
     grouping_before = (account.account_type, account.is_active, account.is_asset)
     account.name = name
-    account.account_type = AccountType(account_type)
-    account.asset_class = AssetClass(asset_class)
+    account.account_type = parsed_type
+    account.asset_class = parsed_class
     account.is_asset = is_asset
     account.is_active = is_active
     account.show_transactions = show_transactions
@@ -455,17 +458,20 @@ async def create_manual_account(
             if initial_balance and initial_balance.strip()
             else None
         )
+        name = check_length(name.strip(), Account.name, "Name")
+        institution = check_length((institution or "").strip() or None, Account.institution, "Institution")
+        parsed_type = parse_choice(AccountType, account_type, "account type")
+        parsed_class = parse_choice(AssetClass, asset_class, "asset class")
     except ValueError as exc:
         return HTMLResponse(str(exc), status_code=400)
-    name = name.strip()
     if not name:   # `required` lets a name of spaces through
         return HTMLResponse("Name is required.", status_code=400)
 
     account = Account(
         name=name,
-        institution=institution if institution else None,
-        account_type=AccountType(account_type),
-        asset_class=AssetClass(asset_class),
+        institution=institution,
+        account_type=parsed_type,
+        asset_class=parsed_class,
         is_asset=is_asset,
         is_active=True,
         is_manual=True,
@@ -654,7 +660,9 @@ async def merge_account(
 
     source.is_active = False
     source.show_transactions = False
-    source.name = f"{source.name} (Merged)"
+    # Cut the name, not the suffix, so it still fits the column.
+    suffix = " (Merged)"
+    source.name = source.name[: column_limit(Account.name) - len(suffix)] + suffix
 
     await db.commit()
 

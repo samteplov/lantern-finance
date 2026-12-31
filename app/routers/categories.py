@@ -1,7 +1,9 @@
 import uuid
 from fastapi import APIRouter, Depends, Request, Form, Query
 from fastapi.responses import HTMLResponse, PlainTextResponse, RedirectResponse
+from app.colors import COLOR_ERROR, clean_color
 from app.flash import flash
+from app.text import column_limit, length_problem
 from app.ids import parse_uuid
 from app.template_utils import Jinja2Templates
 from sqlalchemy import select, func
@@ -10,6 +12,11 @@ from app.database import get_db
 from app.models import Account, Budget, Category, CategoryRule, Transaction
 from app.services.categorizer import Categorizer, InvalidRulePatternError, validate_rule_pattern
 from app.services.rule_preview import preview_rule, suggest_pattern
+
+# category_rules.pattern is String(255); priority is an Integer column (a
+# bigger number was a 500 on Postgres). No real rule needs more than this.
+MAX_PATTERN_LENGTH = column_limit(CategoryRule.pattern)
+MAX_PRIORITY = 1_000_000
 
 router = APIRouter(prefix="/categories")
 templates = Jinja2Templates(directory="app/templates")
@@ -137,6 +144,9 @@ async def _name_problem(db, name: str, current: Category | None = None):
     clean = (name or "").strip()
     if not clean:
         return None, HTMLResponse("Name is required.", status_code=400)
+    problem = length_problem(clean, Category.name, "Name")
+    if problem:
+        return None, PlainTextResponse(problem, status_code=400)
     key = clean.casefold()
     if current is not None and current.name.strip().casefold() == key:
         return clean, None
@@ -174,6 +184,9 @@ async def create_category(
     name, error = await _name_problem(db, name)
     if error:
         return error
+    color = clean_color(color)
+    if color is None:
+        return PlainTextResponse(COLOR_ERROR, status_code=400)
     parent_uuid, error = await _resolve_parent(db, parent_id)
     if error:
         return error
@@ -261,6 +274,10 @@ async def update_category(
     name, error = await _name_problem(db, name, category)
     if error:
         return error
+    if color != category.color:   # an unchanged colour saves as it is (a rename)
+        color = clean_color(color)
+        if color is None:
+            return PlainTextResponse(COLOR_ERROR, status_code=400)
     parent_uuid, error = await _resolve_parent(db, parent_id, category.id)
     if error:
         return error
@@ -374,6 +391,8 @@ async def _add_rule(db, category_id, pattern, match_type, is_exclusion, priority
     normalized_pattern = pattern.strip()
     if not normalized_pattern:
         return "Pattern is required", 400
+    if len(normalized_pattern) > MAX_PATTERN_LENGTH:
+        return f"Pattern must be {MAX_PATTERN_LENGTH} characters or fewer.", 400
     try:
         validate_rule_pattern(match_type, normalized_pattern)
     except InvalidRulePatternError as exc:
@@ -402,7 +421,7 @@ async def _add_rule(db, category_id, pattern, match_type, is_exclusion, priority
 async def rule_preview(
     request: Request,
     db: AsyncSession = Depends(get_db),
-    pattern: str = Query("", max_length=500),
+    pattern: str = Query("", max_length=MAX_PATTERN_LENGTH),
     match_type: str = Query(CategoryRule.MATCH_CONTAINS),
     is_exclusion: bool = Query(False),
     category_id: str | None = Query(None),
@@ -439,7 +458,7 @@ async def new_rule_from_transaction(
             "request": request,
             "transaction": transaction,
             "categories": categories,
-            "pattern": suggest_pattern(transaction.description),
+            "pattern": suggest_pattern(transaction.description)[:MAX_PATTERN_LENGTH],
             "match_types": sorted(CategoryRule.ALL_MATCH_TYPES),
             "match_type": CategoryRule.MATCH_CONTAINS,
             "error": None,
@@ -454,7 +473,7 @@ async def create_rule_from_transaction(
     category_id: str = Form(...),
     pattern: str = Form(...),
     match_type: str = Form(CategoryRule.MATCH_CONTAINS),
-    priority: int = Form(100),
+    priority: int = Form(100, ge=-MAX_PRIORITY, le=MAX_PRIORITY),
     txn: str = Form(""),
 ):
     parse_uuid(category_id, status_code=400)
@@ -487,7 +506,7 @@ async def create_category_rule(
     pattern: str = Form(...),
     match_type: str = Form(CategoryRule.MATCH_CONTAINS),
     is_exclusion: bool = Form(False),
-    priority: int = Form(100),
+    priority: int = Form(100, ge=-MAX_PRIORITY, le=MAX_PRIORITY),
 ):
     error = await _add_rule(db, category_id, pattern, match_type, is_exclusion, priority)
     if error:
@@ -504,13 +523,15 @@ async def update_category_rule(
     pattern: str = Form(...),
     match_type: str = Form(...),
     is_exclusion: bool = Form(False),
-    priority: int = Form(100),
+    priority: int = Form(100, ge=-MAX_PRIORITY, le=MAX_PRIORITY),
 ):
     if match_type not in CategoryRule.ALL_MATCH_TYPES:
         return HTMLResponse("Invalid match type", status_code=400)
     normalized_pattern = pattern.strip()
     if not normalized_pattern:
         return HTMLResponse("Pattern is required", status_code=400)
+    if len(normalized_pattern) > MAX_PATTERN_LENGTH:
+        return HTMLResponse(f"Pattern must be {MAX_PATTERN_LENGTH} characters or fewer.", status_code=400)
     try:
         validate_rule_pattern(match_type, normalized_pattern)
     except InvalidRulePatternError as exc:

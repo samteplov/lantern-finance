@@ -102,6 +102,7 @@ def test_success_creates_one_verified_dump(env):
     result = run(env)
     assert result.returncode == 0, result.stdout + result.stderr
     [dump] = dumps(env)
+    assert dump.stat().st_mode & 0o777 == 0o600   # the whole database: owner only
     assert MARKER in gzip.decompress(dump.read_bytes()).decode()
     assert not partials(env)
     assert "Verified backup" in result.stdout
@@ -177,3 +178,24 @@ def test_weekly_copy_skipped_when_dump_fails(env):
     result = run(env, WEEKLY_BACKUP_DAY=today, FAKE_DUMP="nomarker")
     assert result.returncode != 0
     assert not list((Path(env["BACKUP_BASE_DIR"]) / "weekly").glob("*.sql.gz"))
+
+
+def test_older_world_readable_dumps_are_locked_down(env):
+    [old] = seed_existing(env, count=1)
+    old.chmod(0o644)
+    daily(env).chmod(0o755)
+    result = run(env)
+    assert result.returncode == 0, result.stdout + result.stderr
+    assert old.stat().st_mode & 0o777 == 0o600
+    assert daily(env).stat().st_mode & 0o077 == 0
+
+
+def test_a_failed_permission_tidy_up_does_not_stop_the_backup(env):
+    """A file the cron user can't chmod (left by a sudo run) must not cost a night's dump."""
+    fake_chmod = Path(env["PATH"].split(os.pathsep)[0]) / "chmod"
+    fake_chmod.write_text("#!/bin/sh\necho 'chmod: Operation not permitted' >&2\nexit 1\n")
+    fake_chmod.chmod(0o755)
+    result = run(env)
+    assert result.returncode == 0, result.stdout + result.stderr
+    assert dumps(env)
+    assert "couldn't make every file" in result.stderr

@@ -45,9 +45,9 @@ def apply_filters(query, *, category_id=None, search=None, start_date=None, end_
 
     search = (search or "").strip()
     if search:
-        pattern = f"%{search}%"
-        query = query.where(or_(Transaction.description.ilike(pattern),
-                                Transaction.clean_description.ilike(pattern)))
+        # autoescape: "50%" finds "50%", not "500"; "_" isn't a wildcard either.
+        query = query.where(or_(Transaction.description.icontains(search, autoescape=True),
+                                Transaction.clean_description.icontains(search, autoescape=True)))
 
     if start_date:
         query = query.where(Transaction.date >= start_date)

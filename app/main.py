@@ -4,7 +4,7 @@ from contextlib import asynccontextmanager
 from urllib.parse import urlparse
 import redis.asyncio as redis_asyncio
 from fastapi import FastAPI, Request
-from fastapi.responses import FileResponse, HTMLResponse, JSONResponse, RedirectResponse
+from fastapi.responses import FileResponse, HTMLResponse, JSONResponse, PlainTextResponse, RedirectResponse
 from app.timing import RequestTimingMiddleware
 from app import brand
 from app.version import __version__
@@ -23,6 +23,7 @@ from app.rate_limit import limiter
 from app.routers.rental_details import MAX_RECEIPT_BYTES
 from app.routers.settings import MAX_IMPORT_FILE_SIZE
 from app.routers.settings import templates as settings_templates
+from app.security_headers import SecurityHeadersMiddleware
 from app.upload_limits import MULTIPART_OVERHEAD, UploadLimit, UploadSizeLimitMiddleware
 from app.routers import (
     auth_router,
@@ -140,6 +141,18 @@ app.add_middleware(FlashMiddleware, secret_key=settings.secret_key, https_only=T
 app.add_middleware(CSRFOriginCheckMiddleware)
 
 
+# Every other request body (all form posts, the login form included). The
+# login form is public, and Starlette writes any file part to a temp file
+# before the route runs, so a large upload to /login could fill the disk
+# without signing in. The largest real form, a bulk edit of 1000 rows, is
+# about 40 KB.
+MAX_FORM_BYTES = 1024 * 1024
+
+
+def _form_too_large():
+    return PlainTextResponse("This request is too large.", status_code=413)
+
+
 def _import_too_large():
     # Same partial and status the import route returns for an oversized CSV.
     html = settings_templates.get_template("settings/partials/import_history_error.html").render(
@@ -153,9 +166,13 @@ def _receipt_too_large():
     return JSONResponse({"detail": "PDF receipts must be 10 MB or smaller"}, status_code=413)
 
 
-# ENG-10: just inside the upload limit (which must stay outermost), so each
-# request's time includes every other middleware.
+# ENG-10: inside only the upload limit (which must stay outermost) and the
+# security headers, so each request's time includes every other middleware.
 app.add_middleware(RequestTimingMiddleware)
+
+# Outside every middleware that answers on its own (CSRF, auth, upload limit
+# excepted), so refusals and redirects carry the headers too.
+app.add_middleware(SecurityHeadersMiddleware)
 
 # Added last, so it is the outermost middleware: an oversized upload is refused
 # before anything reads its body (ROADMAP B-11).
@@ -164,6 +181,10 @@ app.add_middleware(UploadSizeLimitMiddleware, limits=[
                 MAX_IMPORT_FILE_SIZE + MULTIPART_OVERHEAD, _import_too_large),
     UploadLimit("POST", re.compile(r"/properties/[^/]+/transactions/[^/]+/receipts"),
                 MAX_RECEIPT_BYTES + MULTIPART_OVERHEAD, _receipt_too_large),
+    # The first matching rule applies, so these defaults come last.
+    # DOTALL: a decoded path may hold a newline, which "." alone doesn't match.
+    *[UploadLimit(method, re.compile(r".*", re.DOTALL), MAX_FORM_BYTES, _form_too_large)
+      for method in ("POST", "PUT", "PATCH", "DELETE")],
 ])
 
 # Mount static files

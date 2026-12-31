@@ -43,6 +43,66 @@ Found by GitHub's code scanning (CodeQL) on the public repository.
   site's name appearing anywhere in it. Fetches were already limited to those
   two sites.
 
+From an independent review of the whole codebase:
+
+- **Bank data can no longer poison the database or stop the sync.** A
+  SimpleFIN amount or balance of `NaN`, `Infinity`, text or an out-of-range
+  number was stored as is (a NaN breaks every page that adds amounts up), and
+  one malformed transaction (missing id, date or amount) failed the whole sync,
+  every account included, until it aged out of the 90-day window. Each account
+  and transaction is now checked on its own; a bad one is skipped and listed
+  with the sync's warnings. Over-long names and descriptions are cut to fit
+  instead of failing that account on every sync (descriptions keep their
+  spacing, so rules and search match as before), and amounts are rounded to
+  cents the way the database already rounded them. A bad optional value
+  (available balance, balance date) is ignored instead of skipping the account,
+  and a pending transaction with no posted date yet is left for a later sync
+  instead of being stored as 1 January 1970.
+- **Large uploads to the public login form are refused.** Any form post over
+  1 MB is now refused before it's read; before, a file sent to `/login` was
+  written to a temporary file of any size without signing in. Receipts and
+  CSV imports keep their own limits.
+- **The Docker API proxy is reachable only from Uptime Kuma and Dozzle.** It
+  was on the shared network, and its read-only API shows every container's
+  settings, the app's secrets included. **Deploy:** the next
+  `docker compose up -d` (part of every deploy) moves the three containers to
+  the new network; nothing else to do. Create Uptime Kuma's admin account right
+  after a first start: until then anyone on the network can claim it.
+- **Backups are readable by their owner only.** Database dumps (daily, weekly
+  and pre-deploy) and volume backups (including Caddy's CA key) were readable
+  by every local user. New ones are written with `umask 077`, and the daily
+  backup also tightens existing dumps. **Optional, once on the server:**
+  `chmod -R go-rwx backups` covers older pre-deploy dumps and volume backups.
+- **Every response refuses framing** (`X-Frame-Options: DENY`,
+  `frame-ancestors 'none'`) and content sniffing, and sends the referrer only
+  to this site.
+- **Login no longer reveals the username by its response time**: the password
+  is checked even when the username is wrong.
+- **Category colours must be `#rrggbb`.** A colour is placed in the page's
+  styles, so a value such as `red;background:url(...)` added CSS that loaded an
+  outside address. A stored colour in another format shows as grey; saving a
+  category with its colour unchanged still works.
+
+### Fixed
+
+- Errors instead of crashes (500s on Postgres) for:
+  - text longer than its column: account name and institution, category name,
+    rule pattern (the "Create rule" page allowed 500 characters for a
+    255-character column), property name, address, city, state and ZIP code,
+    and a manual transaction's description;
+  - an invalid account type or asset class;
+  - a rule priority beyond ±1,000,000;
+  - a manual transaction dated before 1900 or after 2100, and a card's
+    estimated-payment drilldown for a due date outside 1900-2100;
+  - a Transactions page number over 1,000,000;
+  - a history CSV that the CSV reader can't parse (a field over its size
+    limit).
+- Merging an account with a very long name no longer fails when " (Merged)" is
+  added to it.
+- **Transactions search** treats `%` and `_` as ordinary characters: "50%"
+  found "500" too. The duplicate check for a new manual transaction does the
+  same.
+
 ## [v0.3.0] - 2026-12-29
 
 ### Upgrading from v0.2.1

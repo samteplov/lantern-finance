@@ -117,8 +117,9 @@ VERSION=$(git describe --tags --always)       # v0.3.0
 
 # Back up first. The single quotes make $POSTGRES_USER/$POSTGRES_DB expand inside
 # the db container; unquoted, the host shell expands them (usually to nothing).
+# umask 077: the dump is readable by you only.
 mkdir -p backups
-docker compose exec -T db sh -c 'pg_dump -U "$POSTGRES_USER" -d "$POSTGRES_DB"' > backups/predeploy_$(date +%F_%H%M%S).sql
+(umask 077; docker compose exec -T db sh -c 'pg_dump -U "$POSTGRES_USER" -d "$POSTGRES_DB"' > backups/predeploy_$(date +%F_%H%M%S).sql)
 
 # Build the new image (the site keeps running)
 APP_VERSION=$VERSION docker compose build migrate

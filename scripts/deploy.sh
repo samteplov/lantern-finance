@@ -385,6 +385,10 @@ stop_app() {
 
 backup_db() {
   mkdir -p backups || return 1
+  # The dump holds the whole database: readable by this user only. Only here:
+  # a script-wide umask would also apply to the files git checks out, and the
+  # image's COPY keeps their modes, hiding the code from the app's user.
+  ( umask 077 && : > "${BACKUP_FILE}" ) || return 1
   docker compose exec -T db sh -c 'pg_dump -U "$POSTGRES_USER" -d "$POSTGRES_DB"' > "${BACKUP_FILE}" || {
     mv -f "${BACKUP_FILE}" "${BACKUP_FILE}.incomplete" 2>/dev/null
     fail "pg_dump failed; partial output kept as ${BACKUP_FILE}.incomplete"

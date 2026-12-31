@@ -445,7 +445,17 @@ async def import_history(
         )
 
     reader = csv.DictReader(io.StringIO(text))
-    if not reader.fieldnames:
+    try:
+        # Read up front: a malformed file (a field over the csv module's size
+        # limit, a NUL byte) raised csv.Error mid-loop, a 500.
+        fieldnames = reader.fieldnames
+        rows = list(reader)
+    except csv.Error as exc:
+        return templates.TemplateResponse(
+            "settings/partials/import_history_error.html",
+            {"request": request, "error": f"The CSV file couldn't be read ({exc})."},
+        )
+    if not fieldnames:
         return templates.TemplateResponse(
             "settings/partials/import_history_error.html",
             {"request": request, "error": "CSV file is missing a header row."},
@@ -464,7 +474,7 @@ async def import_history(
     skipped = 0
     errors: list[str] = []
 
-    for row_num, row in enumerate(reader, start=2):
+    for row_num, row in enumerate(rows, start=2):
         # A row with more cells than headers (trailing commas) puts the extras in
         # a list under the key None; that list used to crash .strip() (B-3).
         row.pop(None, None)

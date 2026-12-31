@@ -4,7 +4,7 @@ import re
 import httpx
 from dataclasses import dataclass
 from datetime import datetime
-from decimal import Decimal
+from decimal import ROUND_HALF_UP, Decimal, InvalidOperation
 from urllib.parse import urlsplit, urlunsplit
 from cryptography.fernet import Fernet
 from app.timing import timed
@@ -79,6 +79,88 @@ class SimpleFINAccount:
     currency: str
     transactions: list[SimpleFINTransaction]
 
+
+
+# Bounds for values taken from a SimpleFIN response. A NaN or Infinity amount
+# (JSON allows both, and Decimal(float("nan")) is NaN) would be stored by
+# Postgres and then break every page that adds amounts up; a value too large
+# for its column, or a name longer than it, failed that account on every sync.
+MAX_TRANSACTION_AMOUNT = Decimal("1e10")   # transactions.amount is Numeric(12, 2)
+MAX_BALANCE = Decimal("1e12")              # balance snapshots are Numeric(14, 2)
+MAX_NAME_LENGTH = 255                      # accounts.name / institution
+MAX_DESCRIPTION_LENGTH = 500               # transactions.description
+MAX_ID_LENGTH = 255                        # simplefin_id columns
+MAX_FUTURE_YEARS = 5
+CENT = Decimal("0.01")
+
+
+def _sf_amount(raw, limit: Decimal, field: str) -> Decimal:
+    """A finite amount within ``limit``, rounded to cents; ValueError otherwise."""
+    if raw is None or isinstance(raw, bool):
+        raise ValueError(f"{field} is missing")
+    try:
+        value = Decimal(str(raw).strip())
+    except (InvalidOperation, ValueError):
+        raise ValueError(f"{field} is not a number") from None
+    if not value.is_finite() or abs(value) >= limit:
+        raise ValueError(f"{field} is out of range")
+    # Half away from zero, as Postgres rounds Numeric(…, 2) (what stored these before).
+    return value.quantize(CENT, rounding=ROUND_HALF_UP)
+
+
+def _sf_time(raw, field: str) -> datetime:
+    """A local datetime from an epoch after 1970 and not years in the future."""
+    if raw is None or isinstance(raw, bool):
+        raise ValueError(f"{field} is missing")
+    try:
+        seconds = int(Decimal(str(raw).strip()))
+        if seconds <= 0:
+            raise ValueError
+        moment = local_from_timestamp(seconds)
+    except (InvalidOperation, ValueError, OverflowError, OSError):
+        raise ValueError(f"{field} is not a valid date") from None
+    if moment.year > local_now().year + MAX_FUTURE_YEARS:
+        raise ValueError(f"{field} is not a valid date")
+    return moment
+
+
+def _sf_id(raw, field: str) -> str:
+    text = "" if raw is None else str(raw).strip()
+    if not text or len(text) > MAX_ID_LENGTH:
+        raise ValueError(f"{field} is missing or too long")
+    return text
+
+
+def _sf_text(raw, default: str, limit: int) -> str:
+    """A name: whitespace runs collapsed, cut to ``limit``."""
+    text = " ".join(str(raw).split()) if raw is not None else ""
+    return (text or default)[:limit]
+
+
+def _sf_description(raw) -> str:
+    """A transaction description as the bank sent it, inner spacing kept (rules,
+    search and older rows all use the raw text): only the ends are stripped, NUL
+    removed (Postgres refuses it) and the length cut to the column."""
+    text = str(raw).replace("\x00", "").strip() if raw is not None else ""
+    return text[:MAX_DESCRIPTION_LENGTH]
+
+
+def _sf_optional(parse, raw, fallback):
+    """An optional field: a bad value falls back like a missing one would,
+    rather than skipping the account and its transactions."""
+    if raw in (None, ""):
+        return fallback()
+    try:
+        return parse(raw)
+    except (ValueError, TypeError):
+        return fallback()
+
+
+def _positive_number(raw) -> bool:
+    try:
+        return not isinstance(raw, bool) and float(raw) > 0
+    except (TypeError, ValueError):
+        return False
 
 
 MAX_PROTOCOL_ERRORS = 10
@@ -200,42 +282,79 @@ class SimpleFINClient:
         self.last_errors = parse_protocol_errors(data)
 
         accounts = []
-        for acc_data in data.get("accounts", []):
-            transactions = []
-            for txn_data in acc_data.get("transactions", []):
-                transactions.append(
-                    SimpleFINTransaction(
-                        id=txn_data["id"],
-                        posted=local_from_timestamp(txn_data["posted"]),
-                        amount=Decimal(txn_data["amount"]),
-                        description=txn_data.get("description", ""),
-                        pending=txn_data.get("pending", False),
-                    )
-                )
+        skipped: list[str] = []
+        raw_accounts = data.get("accounts") if isinstance(data, dict) else None
+        for index, acc_data in enumerate(raw_accounts if isinstance(raw_accounts, list) else []):
+            # Each account, and each transaction in it, is parsed on its own:
+            # one malformed row used to raise out of here and fail the whole
+            # sync, every account included, on every sync until it aged out.
+            try:
+                account = self._parse_account(acc_data, skipped)
+            except (ValueError, TypeError, AttributeError) as exc:
+                skipped.append(f"Skipped account #{index + 1} in the SimpleFIN response: {exc}")
+                continue
+            accounts.append(account)
 
-            balance_date = acc_data.get("balance-date")
-            accounts.append(
-                SimpleFINAccount(
-                    id=acc_data["id"],
-                    name=acc_data.get("name", "Unknown"),
-                    org_name=acc_data.get("org", {}).get("name", "Unknown"),
-                    balance=Decimal(acc_data.get("balance", "0")),
-                    available_balance=(
-                        Decimal(acc_data["available-balance"])
-                        if acc_data.get("available-balance")
-                        else None
-                    ),
-                    balance_date=(
-                        local_from_timestamp(balance_date)
-                        if balance_date
-                        else local_now()
-                    ),
-                    currency=acc_data.get("currency", "USD"),
-                    transactions=transactions,
-                )
-            )
-
+        for message in skipped[:MAX_PROTOCOL_ERRORS]:
+            message = redact_secrets(message)[:MAX_PROTOCOL_ERROR_LENGTH]
+            if message not in self.last_errors:
+                self.last_errors.append(message)
+        if len(skipped) > MAX_PROTOCOL_ERRORS:
+            self.last_errors.append(f"…and {len(skipped) - MAX_PROTOCOL_ERRORS} more rows skipped.")
         return accounts
+
+    @staticmethod
+    def _parse_account(acc_data, skipped: list[str]) -> SimpleFINAccount:
+        if not isinstance(acc_data, dict):
+            raise ValueError("not an object")
+        account_id = _sf_id(acc_data.get("id"), "id")
+        name = _sf_text(acc_data.get("name"), "Unknown", MAX_NAME_LENGTH)
+        org = acc_data.get("org")
+        org_name = _sf_text(org.get("name") if isinstance(org, dict) else None, "Unknown", MAX_NAME_LENGTH)
+
+        transactions = []
+        seen: set[str] = set()
+        raw_transactions = acc_data.get("transactions")
+        for txn_data in raw_transactions if isinstance(raw_transactions, list) else []:
+            label = "a transaction"
+            try:
+                if not isinstance(txn_data, dict):
+                    raise ValueError("not an object")
+                if txn_data.get("pending") and not _positive_number(txn_data.get("posted")):
+                    # A pending row with no posted date yet: it arrives again once
+                    # it posts. Not an error, so not reported on every sync.
+                    continue
+                txn_id = _sf_id(txn_data.get("id"), "id")
+                label = f"transaction {txn_id[:40]}"
+                transaction = SimpleFINTransaction(
+                    id=txn_id,
+                    posted=_sf_time(txn_data.get("posted"), "posted date"),
+                    amount=_sf_amount(txn_data.get("amount"), MAX_TRANSACTION_AMOUNT, "amount"),
+                    description=_sf_description(txn_data.get("description")),
+                    pending=bool(txn_data.get("pending", False)),
+                )
+            except (ValueError, TypeError) as exc:
+                skipped.append(f"Skipped {label} in {name}: {exc}")
+                continue
+            if txn_id in seen:   # the same id twice in one response: keep the first
+                continue
+            seen.add(txn_id)
+            transactions.append(transaction)
+
+        available = acc_data.get("available-balance")
+        balance_date = acc_data.get("balance-date")
+        return SimpleFINAccount(
+            id=account_id,
+            name=name,
+            org_name=org_name,
+            balance=_sf_amount(acc_data.get("balance", "0"), MAX_BALANCE, "balance"),
+            available_balance=_sf_optional(
+                lambda raw: _sf_amount(raw, MAX_BALANCE, "available balance"), available, lambda: None),
+            balance_date=_sf_optional(
+                lambda raw: _sf_time(raw, "balance date"), balance_date, local_now),
+            currency=_sf_text(acc_data.get("currency"), "USD", 16),
+            transactions=transactions,
+        )
 
     # Whole-word patterns, tried in this order (ROADMAP B-20). Substring checks
     # made "SavorOne" (a credit card) a savings account because "sav" matched

@@ -1,5 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
+# The dumps hold the whole database: readable by this user only.
+umask 077
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 REPO_DIR="$(cd "${SCRIPT_DIR}/.." && pwd)"
@@ -15,6 +17,11 @@ WEEKLY_BACKUP_DAY="${WEEKLY_BACKUP_DAY:-7}" # 1=Mon ... 7=Sun
 MIN_BACKUP_BYTES="${MIN_BACKUP_BYTES:-1024}"
 
 mkdir -p "${DAILY_DIR}" "${WEEKLY_DIR}"
+# Dumps made before the umask above were readable by every local user.
+# Best effort: a file owned by someone else (say, from a one-off sudo run) must
+# not stop tonight's dump.
+chmod -R go-rwx "${BACKUP_BASE_DIR}" 2>/dev/null \
+  || echo "warning: couldn't make every file in ${BACKUP_BASE_DIR} private" >&2
 
 cd "${REPO_DIR}"
 

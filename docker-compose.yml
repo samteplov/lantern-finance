@@ -117,12 +117,20 @@ services:
       - POST=0
     volumes:
       - /var/run/docker.sock:/var/run/docker.sock:ro
+    # Only on its own network, shared with uptime-kuma and dozzle: its
+    # container inspect API shows every container's environment (the app's
+    # secrets included), so app, worker, db and caddy can't reach it.
+    networks:
+      - docker-api
     restart: unless-stopped
 
   uptime-kuma:
     image: louislam/uptime-kuma:1
     volumes:
       - uptime_kuma_data:/app/data
+    networks:
+      - default      # Caddy and the services it monitors
+      - docker-api   # the read-only Docker API
     depends_on:
       - docker-socket-proxy
     restart: unless-stopped
@@ -143,9 +151,16 @@ services:
         read_only: true
         bind:
           create_host_path: false
+    networks:
+      - default
+      - docker-api
     depends_on:
       - docker-socket-proxy
     restart: unless-stopped
+
+networks:
+  docker-api:
+    internal: true   # no route out; nothing else joins it
 
 volumes:
   postgres_data:

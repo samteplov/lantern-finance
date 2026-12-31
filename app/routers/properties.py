@@ -3,6 +3,7 @@ from decimal import Decimal
 from datetime import date
 from fastapi import APIRouter, Depends, Request, Form, Query
 from fastapi.responses import HTMLResponse
+from app.text import check_length
 from app.links import clean_link
 from app.ids import parse_uuid
 from app.money import parse_decimal, parse_money
@@ -87,6 +88,16 @@ def _rental_month(year, month, period, today):
     if period:
         return parse_period(period, today)
     return year or today.year, month or today.month
+
+
+
+def _check_property_text(name, address, city, state, zip_code) -> None:
+    for value, column, label in (
+        (name, Property.name, "Name"), (address, Property.address, "Address"),
+        (city, Property.city, "City"), (state, Property.state, "State"),
+        (zip_code, Property.zip_code, "ZIP code"),
+    ):
+        check_length(value, column, label)
 
 
 @router.get("/", response_class=HTMLResponse)
@@ -209,6 +220,7 @@ async def create_property(
         )
         parsed_purchase_date, loan_uuid = await _parse_date_and_loan(db, purchase_date, loan_account_id)
         parsed_zillow_url = clean_link(zillow_url, "Listing URL")
+        _check_property_text(name, address, city, state, zip_code)
     except ValueError as exc:
         return HTMLResponse(str(exc), status_code=400)
 
@@ -430,6 +442,7 @@ async def update_property(
         )
         parsed_purchase_date, loan_uuid = await _parse_date_and_loan(db, purchase_date, loan_account_id)
         parsed_zillow_url = clean_link(zillow_url, "Listing URL")
+        _check_property_text(name, address, city, state, zip_code)
     except ValueError as exc:
         return HTMLResponse(str(exc), status_code=400)
 
