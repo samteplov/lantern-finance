@@ -27,6 +27,22 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   database migration and no configuration change; the next deploy rebuilds
   the image as usual.
 
+### Security
+
+Found by GitHub's code scanning (CodeQL) on the public repository.
+
+- **Error messages can no longer run script.** The error toast read a failed
+  request's message as HTML on a scratch element, where an `<img onerror>`
+  still runs; it now reads it in an inert document. (A regex rule's error
+  message, for one, quotes part of the pattern you typed.) The
+  duplicate-category message is now sent as plain text.
+- **The login page's `next=` link stays on the site** even with a tab,
+  newline or backslash in it (browsers drop or rewrite those, so
+  `/<tab>/example.com` could have meant another site).
+- **Listing refresh picks Zillow or Redfin by the URL's host**, not by the
+  site's name appearing anywhere in it. Fetches were already limited to those
+  two sites.
+
 ## [v0.3.0] - 2026-12-29
 
 ### Upgrading from v0.2.1

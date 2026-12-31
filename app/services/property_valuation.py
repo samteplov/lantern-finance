@@ -53,22 +53,31 @@ UNSUPPORTED_LISTING_URL = (
 )
 
 
-def is_listing_url(url: str | None) -> bool:
-    """True for an http(s) URL on zillow.com or redfin.com (or a subdomain),
-    with no credentials and no non-default port."""
+def listing_site(url: str | None) -> str | None:
+    """The listing site ("zillow.com" or "redfin.com") an http(s) URL is on,
+    a subdomain included, or None. Credentials or a non-default port: None."""
     if not url:
-        return False
+        return None
     try:
         parts = urlsplit(url.strip())
         port = parts.port
     except ValueError:
-        return False
+        return None
     if parts.scheme not in ("http", "https") or parts.username or parts.password:
-        return False
+        return None
     if port not in (None, 80, 443):
-        return False
+        return None
     host = (parts.hostname or "").rstrip(".").lower()
-    return any(host == allowed or host.endswith("." + allowed) for allowed in LISTING_HOSTS)
+    for allowed in LISTING_HOSTS:
+        if host == allowed or host.endswith("." + allowed):
+            return allowed
+    return None
+
+
+def is_listing_url(url: str | None) -> bool:
+    """True for an http(s) URL on zillow.com or redfin.com (or a subdomain),
+    with no credentials and no non-default port."""
+    return listing_site(url) is not None
 
 
 @dataclass
@@ -241,12 +250,12 @@ class PropertyValuationService:
             return None
 
     async def fetch_estimate(self, url: str) -> dict | None:
-        """Fetch property estimate from URL (auto-detects source)."""
-        url_lower = url.lower()
-
-        if "redfin.com" in url_lower:
+        """Fetch property estimate from URL (picks the parser by the URL's host)."""
+        site = listing_site(url)
+        # By host, not substring: https://zillow.com/?r=redfin.com is Zillow.
+        if site == "redfin.com":
             return await self.fetch_redfin_estimate(url)
-        elif "zillow.com" in url_lower:
+        elif site == "zillow.com":
             return await self.fetch_zillow_estimate(url)
         else:
             # Try both

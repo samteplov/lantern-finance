@@ -27,6 +27,7 @@ from app.services.property_valuation import (
     UNSUPPORTED_LISTING_URL,
     PropertyValuationService,
     is_listing_url,
+    listing_site,
 )
 from app.template_utils import Jinja2Templates
 
@@ -52,6 +53,36 @@ def test_listing_urls_allowed(url):
 ])
 def test_other_urls_refused(url):
     assert not is_listing_url(url)
+
+
+@pytest.mark.parametrize("url, site", [
+    (ZILLOW, "zillow.com"), ("http://www.redfin.com/VA/home/1", "redfin.com"),
+    # Picked by host: the other site's name elsewhere in the URL doesn't count.
+    ("https://www.zillow.com/homedetails/1/?ref=redfin.com", "zillow.com"),
+    ("https://www.redfin.com/VA/home/1?from=zillow.com", "redfin.com"),
+    ("https://redfin.com.evil.example/x", None), ("https://example.com/zillow.com/x", None),
+])
+def test_listing_site_is_read_from_the_host(url, site):
+    assert listing_site(url) == site
+
+
+async def test_fetch_estimate_picks_the_parser_by_host(monkeypatch):
+    service = PropertyValuationService(db=None)
+    called = []
+
+    async def zillow(url):
+        called.append("zillow")
+        return {"value": 1}
+
+    async def redfin(url):
+        called.append("redfin")
+        return {"value": 2}
+
+    monkeypatch.setattr(service, "fetch_zillow_estimate", zillow)
+    monkeypatch.setattr(service, "fetch_redfin_estimate", redfin)
+    # "redfin.com" in a Zillow URL's query used to send it to the Redfin parser.
+    assert await service.fetch_estimate("https://www.zillow.com/homedetails/1/?ref=redfin.com") == {"value": 1}
+    assert called == ["zillow"]
 
 
 # ---------------------------------------------------------------- the fetch itself

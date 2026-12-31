@@ -183,7 +183,12 @@ def test_login_redirect_keeps_the_query_string(web):
     assert response.headers["location"] == "/login?next=%2Fbudgets%2F%3Fperiod%3D2026-10"
 
 
-@pytest.mark.parametrize("bad", ["//evil.example", "/\\evil.example", "https://evil.example"])
+@pytest.mark.parametrize("bad", [
+    "//evil.example", "/\\evil.example", "https://evil.example",
+    # Browsers drop tabs/newlines ("/\t/evil" is "//evil") and read "\\" as "/".
+    "/\t/evil.example", "/\n/evil.example", "/\r//evil.example", "/x\\..\\\\evil.example",
+    "/\x00//evil.example", "/\x7f/evil.example",
+])
 def test_next_never_leaves_the_site(bad):
     from app.auth import sanitize_next_path
     assert sanitize_next_path(bad) == "/"

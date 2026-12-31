@@ -12,12 +12,17 @@ function fakeDoc(openDialogs) {
         body, toast, message,
         querySelectorAll: sel => (sel === 'dialog:modal' ? openDialogs : []),
         getElementById: id => (id === 'htmx-error-toast' ? toast : null),
-        createElement: () => {
-            const el = {};
-            Object.defineProperty(el, 'innerHTML', {set(v) { el.textContent = v.replace(/<[^>]*>/g, ''); }});
-            return el;
-        },
+        // Bodies must be parsed in an inert document (createHTMLDocument), never
+        // with this document's createElement: off-page <img onerror> still runs.
+        createElement: () => { throw new Error('error text parsed with the live document'); },
+        implementation: {createHTMLDocument: () => ({createElement: fakeElement})},
     };
+}
+
+function fakeElement() {
+    const el = {};
+    Object.defineProperty(el, 'innerHTML', {set(v) { el.textContent = v.split(/<[^>]*>/).join(''); }});
+    return el;
 }
 
 test('with no dialog open the toast stays in the body', () => {
@@ -55,4 +60,11 @@ test('a dialog form with its own error box gets no toast as well', () => {
     assert.equal(handledInline(form(null)), false);
     assert.equal(handledInline({matches: () => false, querySelector: () => ({})}), false);
     assert.equal(handledInline(undefined), false);
+});
+
+test('an HTML error body is read as text from an inert document', () => {
+    const doc = fakeDoc([]);
+    const xhr = {status: 400, responseText: 'A category named <img src=x onerror=alert(1)> exists', getResponseHeader: () => 'text/html'};
+    // fakeDoc's createElement throws: the old code (doc.createElement) fails here.
+    assert.equal(responseText(xhr, doc), 'A category named  exists');
 });

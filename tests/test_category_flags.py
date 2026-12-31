@@ -87,6 +87,19 @@ async def test_create_refuses_conflicting_flags(db):
     assert await categories(db) == []
 
 
+async def test_duplicate_name_message_is_plain_text_as_typed(db):
+    """The message echoes the name: as text/plain (never parsed as HTML) and
+    unescaped, since the dialog shows it with textContent ("Food & Dining",
+    not "Food &amp; Dining")."""
+    web = client_for(db)
+    for name in ("Food & Dining", '<img src=x onerror=alert(1)>'):
+        assert web.post("/categories/", data={**form(), "name": name}).status_code == 200
+        response = web.post("/categories/", data={**form(), "name": name})
+        assert response.status_code == 400
+        assert response.headers["content-type"].startswith("text/plain")
+        assert response.text == f"A category named \u201c{name}\u201d already exists."
+
+
 async def test_create_accepts_consistent_flags(db):
     web = client_for(db)
     assert web.post("/categories/", data=form(flow=W)).status_code == 200
