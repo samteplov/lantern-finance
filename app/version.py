@@ -6,7 +6,7 @@ running app reads this instead.
 """
 import os
 
-__version__ = "0.3.0"
+__version__ = "0.3.1"
 
 # The deployed build (`git describe`, e.g. v0.2.0 or v0.2.0-3-gabc1234), set
 # by scripts/deploy.sh through the Docker build (ENG-12); "dev" otherwise.

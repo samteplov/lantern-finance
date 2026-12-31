@@ -18,7 +18,7 @@ worker.
 RG=finance-rg; LOC=eastus; ACR=financeacr$RANDOM; ENV=finance-env
 az group create -n $RG -l $LOC
 az acr create -g $RG -n $ACR --sku Basic --admin-enabled true
-az acr build -r $ACR -t finance-tracker:v0.3.0 .        # from the repo, at the tag
+az acr build -r $ACR -t finance-tracker:v0.3.1 .        # from the repo, at the tag
 az containerapp env create -g $RG -n $ENV -l $LOC
 
 az postgres flexible-server create -g $RG -n finance-pg -l $LOC \
@@ -46,7 +46,7 @@ DB_URL='postgresql+asyncpg://financeadmin:<password>@finance-pg.postgres.databas
 REDIS='rediss://:<key>@<name>.<region>.redis.azure.net:10000/0?ssl_cert_reqs=required'
 SECRETS="db-url=$DB_URL redis-url=$REDIS secret-key=<...> encryption-key=<...> auth-password=<hash>"
 ENVVARS="DATABASE_URL=secretref:db-url REDIS_URL=secretref:redis-url SECRET_KEY=secretref:secret-key ENCRYPTION_KEY=secretref:encryption-key AUTH_PASSWORD=secretref:auth-password AUTH_USERNAME=admin"
-IMAGE=$ACR.azurecr.io/finance-tracker:v0.3.0
+IMAGE=$ACR.azurecr.io/finance-tracker:v0.3.1
 ```
 
 URL-encode any special characters in the database password. Generate the
