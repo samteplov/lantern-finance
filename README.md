@@ -135,11 +135,6 @@ stays up, migrates, switches over, and keeps the last three versions for rollbac
 [Tailwind CSS](https://tailwindcss.com/) + [DaisyUI](https://daisyui.com/) ·
 [Chart.js](https://www.chartjs.org/) · [Caddy](https://caddyserver.com/)
 
-## The name
-
-Diogenes is said to have walked through Athens in broad daylight with a lit
-lantern, looking for an honest man. This one looks for honest numbers.
-
 ## License
 
 [MIT](LICENSE)
