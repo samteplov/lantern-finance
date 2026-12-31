@@ -20,6 +20,10 @@ updates:
       interval: weekly
       day: monday
     open-pull-requests-limit: 5
+    # Update only the pinned requirements.txt. Without this, Dependabot raised
+    # the minimum versions in requirements.in and pyproject.toml and left the
+    # lockfile (what actually installs) unchanged.
+    versioning-strategy: lockfile-only
     groups:
       python-minor-and-patch:
         update-types: [minor, patch]
@@ -42,6 +46,10 @@ updates:
       - dependency-name: daisyui
         update-types: [version-update:semver-major]
       - dependency-name: htmx.org
+        update-types: [version-update:semver-major]
+      # Only its licence file is vendored; the chart adapter's bundle carries
+      # its own date-fns, so a new major here changes nothing that ships.
+      - dependency-name: date-fns
         update-types: [version-update:semver-major]
 
   - package-ecosystem: github-actions

@@ -129,7 +129,9 @@ def test_dependabot_covers_every_ecosystem_and_holds_back_the_known_majors():
         return {i["dependency-name"] for i in updates[ecosystem].get("ignore", [])}
 
     assert "numpy" in held("pip")                                  # ENG-13
-    assert {"tailwindcss", "daisyui", "htmx.org"} <= held("npm")
+    assert {"tailwindcss", "daisyui", "htmx.org", "date-fns"} <= held("npm")
+    # Pip PRs must regenerate the lockfile, not raise floors in requirements.in.
+    assert updates["pip"]["versioning-strategy"] == "lockfile-only"
     assert {"postgres", "redis"} <= held("docker-compose")
     assert "python" in held("docker")
     assert {"louislam/uptime-kuma", "amir20/dozzle", "tecnativa/docker-socket-proxy"} <= held("docker-compose")

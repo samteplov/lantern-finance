@@ -18,3 +18,4 @@ lxml>=5.0.0
 tenacity>=8.2.0
 slowapi>=0.1.9
 regex>=2024.11.6
+tzdata>=2025.1
