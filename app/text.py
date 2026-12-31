@@ -11,11 +11,23 @@ def column_limit(column) -> int | None:
     return getattr(getattr(column, "type", None), "length", None)
 
 
-def check_length(value: str | None, column, label: str) -> str | None:
-    """``value`` unchanged if it fits ``column``; ValueError otherwise."""
+def length_problem(value: str | None, column, label: str) -> str | None:
+    """The message to show if ``value`` doesn't fit ``column``, else None.
+
+    For routes that answer with the message directly (no exception text in a
+    response, which CodeQL flags as possible stack-trace exposure).
+    """
     limit = column_limit(column)
     if value is not None and limit is not None and len(value) > limit:
-        raise ValueError(f"{label} must be {limit} characters or fewer.")
+        return f"{label} must be {limit} characters or fewer."
+    return None
+
+
+def check_length(value: str | None, column, label: str) -> str | None:
+    """``value`` unchanged if it fits ``column``; ValueError otherwise."""
+    problem = length_problem(value, column, label)
+    if problem:
+        raise ValueError(problem)
     return value
 
 

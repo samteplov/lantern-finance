@@ -13,12 +13,13 @@ HEX_COLOR = re.compile(r"#[0-9a-fA-F]{6}")
 FALLBACK_COLOR = brand.NEUTRAL
 
 
-def clean_color(value: str | None) -> str:
-    """The colour as ``#rrggbb``; ValueError for anything else."""
+COLOR_ERROR = "Colour must be a hex colour such as #5b8fd6."
+
+
+def clean_color(value: str | None) -> str | None:
+    """The colour as ``#rrggbb``, or None if it isn't one (show ``COLOR_ERROR``)."""
     text = (value or "").strip()
-    if not HEX_COLOR.fullmatch(text):
-        raise ValueError("Colour must be a hex colour such as #5b8fd6.")
-    return text
+    return text if HEX_COLOR.fullmatch(text) else None
 
 
 def safe_color(value) -> str:

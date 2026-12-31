@@ -3,7 +3,7 @@
 unchecked colours, response headers and the login timing."""
 import pytest
 
-from app.colors import FALLBACK_COLOR, safe_color
+from app.colors import FALLBACK_COLOR, clean_color, safe_color
 from tests.seed_data import IDS
 from tests.test_page_smoke import client, smoke_app  # noqa: F401
 
@@ -50,6 +50,18 @@ def test_category_colour_must_be_hex(client):  # noqa: F811
     assert response.status_code == 400
     assert "hex colour" in response.text
     assert post(client, "/categories/", {"name": "Plain", "color": "#12aB9f"}).status_code == 200
+
+
+def test_clean_color_and_length_problem_return_values_not_exceptions():
+    """The routes answer with these messages directly: no exception text in a
+    response (CodeQL py/stack-trace-exposure)."""
+    from app.models import Category
+    from app.text import length_problem
+
+    assert clean_color(" #12aB9f ") == "#12aB9f"
+    assert clean_color("red;x") is None and clean_color(None) is None
+    assert length_problem("x" * 100, Category.name, "Name") is None
+    assert length_problem("x" * 101, Category.name, "Name") == "Name must be 100 characters or fewer."
 
 
 def test_safe_color_replaces_stored_non_hex_values():

@@ -1,9 +1,9 @@
 import uuid
 from fastapi import APIRouter, Depends, Request, Form, Query
 from fastapi.responses import HTMLResponse, PlainTextResponse, RedirectResponse
-from app.colors import clean_color
+from app.colors import COLOR_ERROR, clean_color
 from app.flash import flash
-from app.text import check_length, column_limit
+from app.text import column_limit, length_problem
 from app.ids import parse_uuid
 from app.template_utils import Jinja2Templates
 from sqlalchemy import select, func
@@ -144,10 +144,9 @@ async def _name_problem(db, name: str, current: Category | None = None):
     clean = (name or "").strip()
     if not clean:
         return None, HTMLResponse("Name is required.", status_code=400)
-    try:
-        check_length(clean, Category.name, "Name")
-    except ValueError as exc:
-        return None, PlainTextResponse(str(exc), status_code=400)
+    problem = length_problem(clean, Category.name, "Name")
+    if problem:
+        return None, PlainTextResponse(problem, status_code=400)
     key = clean.casefold()
     if current is not None and current.name.strip().casefold() == key:
         return clean, None
@@ -185,10 +184,9 @@ async def create_category(
     name, error = await _name_problem(db, name)
     if error:
         return error
-    try:
-        color = clean_color(color)
-    except ValueError as exc:
-        return PlainTextResponse(str(exc), status_code=400)
+    color = clean_color(color)
+    if color is None:
+        return PlainTextResponse(COLOR_ERROR, status_code=400)
     parent_uuid, error = await _resolve_parent(db, parent_id)
     if error:
         return error
@@ -277,10 +275,9 @@ async def update_category(
     if error:
         return error
     if color != category.color:   # an unchanged colour saves as it is (a rename)
-        try:
-            color = clean_color(color)
-        except ValueError as exc:
-            return PlainTextResponse(str(exc), status_code=400)
+        color = clean_color(color)
+        if color is None:
+            return PlainTextResponse(COLOR_ERROR, status_code=400)
     parent_uuid, error = await _resolve_parent(db, parent_id, category.id)
     if error:
         return error
